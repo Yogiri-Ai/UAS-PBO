@@ -322,7 +322,7 @@ def generate():
         ["BAB V", "Pengujian dan Pembahasan (12 Skenario Pengujian Otomatis)", "19"],
         ["BAB VI", "Kesimpulan dan Saran", "20"],
         ["Daftar Pustaka", "Referensi Perancangan UML dan Pemrograman Java", "20"],
-        ["Lampiran", "Tautan Repository Source Code, Video Demo, dan Pembagian Tugas Kelompok", "21"],
+        ["Lampiran", "Tautan Repository Source Code dan Pembagian Tugas Kelompok", "21"],
     ]
     story.append(make_table(toc_rows, [3.0 * cm, 10.8 * cm, 1.7 * cm], styles))
     story.append(PageBreak())
@@ -379,7 +379,20 @@ def generate():
     story.append(Paragraph("BAB II", styles["BabNum"]))
     story.append(Paragraph("OBJECT-ORIENTED ANALYSIS (OOA)", styles["BabHeading"]))
 
-    story.append(Paragraph("2.1 Identifikasi Aktor dan Aturan Bisnis", styles["SubHeading"]))
+    story.append(Paragraph("2.1 Analisis Permasalahan dan Tujuan Pengembangan Aplikasi", styles["SubHeading"]))
+    story.append(
+        Paragraph(
+            "Permasalahan utama pada pengelolaan keuangan pribadi meliputi tidak terpisahnya catatan pengeluaran "
+            "konsumsi dari dana tabungan maupun investasi, belum adanya evaluasi profil risiko sebelum memilih "
+            "instrumen investasi, serta kesulitan melihat proyeksi keuntungan dan kerugian saat kondisi pasar berubah. "
+            "Tujuan pengembangan FinSim adalah menyediakan aplikasi terstruktur yang mencatat arus kas, memantau "
+            "target tabungan, menentukan profil risiko beserta rekomendasi alokasi, serta mensimulasikan perubahan "
+            "nilai portofolio berdasarkan skenario pasar.",
+            styles["Body"],
+        )
+    )
+
+    story.append(Paragraph("2.2 Identifikasi Aktor dan Aturan Bisnis", styles["SubHeading"]))
     story.append(
         Paragraph(
             "Berdasarkan analisis kebutuhan tema D16, terdapat satu aktor utama yaitu <b>Pengguna</b> (pemilik akun "
@@ -403,7 +416,7 @@ def generate():
     story.append(make_table(br_rows, [1.8 * cm, 13.7 * cm], styles))
     story.append(Paragraph("Tabel 2.1 Daftar Aturan Bisnis Aplikasi FinSim", styles["Caption"]))
 
-    story.append(Paragraph("2.2 Kebutuhan Fungsional dan Nonfungsional", styles["SubHeading"]))
+    story.append(Paragraph("2.3 Kebutuhan Fungsional dan Nonfungsional", styles["SubHeading"]))
     story.append(
         Paragraph(
             "Dari aturan bisnis di atas, ditetapkan 10 kebutuhan fungsional (melebihi batas minimal 8) dan "
@@ -438,7 +451,7 @@ def generate():
     story.append(Paragraph("Tabel 2.3 Daftar Kebutuhan Nonfungsional", styles["Caption"]))
 
     story.append(PageBreak())
-    story.append(Paragraph("2.3 Use Case Diagram dan Use Case Scenario", styles["SubHeading"]))
+    story.append(Paragraph("2.4 Use Case Diagram dan Use Case Scenario", styles["SubHeading"]))
     story.append(make_figure("01_UseCase_Diagram.png", "Gambar 2.1 Use Case Diagram Sistem FinSim", styles, max_h=12.5 * cm))
 
     uc_rows = [
@@ -480,7 +493,7 @@ def generate():
     story.append(make_table(uc_rows, [3.1 * cm, 3.8 * cm, 8.6 * cm], styles))
     story.append(Paragraph("Tabel 2.4 Spesifikasi Empat Use Case Scenario Utama", styles["Caption"]))
 
-    story.append(Paragraph("2.4 Identifikasi Objek dan Conceptual Class Diagram", styles["SubHeading"]))
+    story.append(Paragraph("2.5 Identifikasi Objek dan Conceptual Class Diagram", styles["SubHeading"]))
     story.append(
         Paragraph(
             "Dari skenario penggunaan di atas, objek domain yang teridentifikasi adalah <i>Pengguna</i>, "
@@ -733,9 +746,8 @@ def generate():
     story.append(PageBreak())
     story.append(Paragraph("LAMPIRAN", styles["BabHeading"]))
 
-    story.append(Paragraph("1. Tautan Repository Source Code dan Video Demonstrasi", styles["SubHeading"]))
-    story.append(Paragraph(f"• Repository Source Code: <code>{html.escape(cfg['repo_url'])}</code>", styles["BulletBody"]))
-    story.append(Paragraph(f"• Tautan Video Demonstrasi: <code>{html.escape(cfg['link_video'])}</code>", styles["BulletBody"]))
+    story.append(Paragraph("1. Tautan Repository Source Code", styles["SubHeading"]))
+    story.append(Paragraph(f"• Repository Source Code (GitHub): <code>{html.escape(cfg['repo_url'])}</code>", styles["BulletBody"]))
 
     story.append(Paragraph("2. Pembagian Tugas Anggota Kelompok", styles["SubHeading"]))
     member_rows = [["No", "NPM", "Nama Lengkap", "Pembagian Tugas"]]

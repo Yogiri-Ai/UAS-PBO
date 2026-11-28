@@ -92,10 +92,15 @@ public class FinSimFrame extends JFrame {
     private static final Color TEXT_SIDEBAR = new Color(203, 213, 225);
 
     private static final String FONT_NAME = "Segoe UI";
-    private static final NumberFormat RUPIAH_FMT =
-            NumberFormat.getCurrencyInstance(Locale.forLanguageTag("id-ID"));
+    private static final NumberFormat RUPIAH_FMT = buatFormatterRupiah();
     private static final DateTimeFormatter TGL_HEADER =
             DateTimeFormatter.ofPattern("dd MMMM yyyy", Locale.forLanguageTag("id-ID"));
+
+    private static NumberFormat buatFormatterRupiah() {
+        NumberFormat nf = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("id-ID"));
+        nf.setMaximumFractionDigits(0);
+        return nf;
+    }
 
     private static final String[] PAGE_KEYS = {
             "DASHBOARD", "TRANSAKSI", "TABUNGAN", "PORTOFOLIO", "SIMULATOR"
@@ -597,9 +602,7 @@ public class FinSimFrame extends JFrame {
         };
         JTable tabelTx = new JTable(modelTabelTx);
         styleTable(tabelTx);
-        tabelTx.getColumnModel().getColumn(0).setPreferredWidth(68);
-        tabelTx.getColumnModel().getColumn(1).setPreferredWidth(84);
-        tabelTx.getColumnModel().getColumn(2).setPreferredWidth(92);
+        setLebarKolom(tabelTx, 66, 78, 92, 118, 150, 96, 115);
         tabelTx.getColumnModel().getColumn(2).setCellRenderer(new JenisTransaksiRenderer());
         tabelTx.getColumnModel().getColumn(5).setCellRenderer(new RightAlignRenderer());
 
@@ -675,6 +678,7 @@ public class FinSimFrame extends JFrame {
         };
         JTable tabel = new JTable(modelTabelTabungan);
         styleTable(tabel);
+        setLebarKolom(tabel, 62, 155, 102, 108, 110, 84, 80);
         tabel.getColumnModel().getColumn(2).setCellRenderer(new RightAlignRenderer());
         tabel.getColumnModel().getColumn(3).setCellRenderer(new RightAlignRenderer());
         tabel.getColumnModel().getColumn(4).setCellRenderer(new SmoothProgressRenderer());
@@ -786,7 +790,7 @@ public class FinSimFrame extends JFrame {
         tabelAset = new JTable(modelTabelAset);
         styleTable(tabelAset);
         tabelAset.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        tabelAset.getColumnModel().getColumn(0).setPreferredWidth(58);
+        setLebarKolom(tabelAset, 56, 76, 148, 130, 92, 92, 108, 66);
         tabelAset.getColumnModel().getColumn(4).setCellRenderer(new RightAlignRenderer());
         tabelAset.getColumnModel().getColumn(5).setCellRenderer(new RightAlignRenderer());
         tabelAset.getColumnModel().getColumn(6).setCellRenderer(new ProfitLossRenderer());
@@ -904,6 +908,7 @@ public class FinSimFrame extends JFrame {
         };
         JTable tabelSim = new JTable(modelTabelSim);
         styleTable(tabelSim);
+        setLebarKolom(tabelSim, 145, 76, 66, 92, 96, 92, 74);
         tabelSim.getColumnModel().getColumn(3).setCellRenderer(new RightAlignRenderer());
         tabelSim.getColumnModel().getColumn(4).setCellRenderer(new RightAlignRenderer());
         tabelSim.getColumnModel().getColumn(5).setCellRenderer(new ProfitLossRenderer());
@@ -1470,6 +1475,12 @@ public class FinSimFrame extends JFrame {
         table.setGridColor(new Color(241, 245, 249));
         table.setShowVerticalLines(false);
         table.setIntercellSpacing(new Dimension(8, 1));
+    }
+
+    private void setLebarKolom(JTable table, int... widths) {
+        for (int i = 0; i < widths.length && i < table.getColumnModel().getColumnCount(); i++) {
+            table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
+        }
     }
 
     // ==================== CUSTOM STYLED COMPONENTS ====================
