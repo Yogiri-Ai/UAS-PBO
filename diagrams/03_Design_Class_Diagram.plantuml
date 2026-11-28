@@ -75,6 +75,7 @@ package "finsim.model (Keuangan & Tabungan)" {
         + alokasiKeTabungan(id : String, nom : double) : void
         + getTotalPemasukan() : double
         + getTotalPengeluaran() : double
+        + getTotalPengeluaranKonsumsi() : double
         + getTotalTabungan() : double
     }
 

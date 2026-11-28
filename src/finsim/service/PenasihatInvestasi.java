@@ -9,13 +9,39 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Mesin pengambil keputusan untuk menentukan profil risiko dan menghasilkan rekomendasi keuangan.
+ * Mengevaluasi profil risiko investor dan menyusun saran alokasi keuangan pribadi.
  */
 public class PenasihatInvestasi {
 
     /**
-     * Menghitung profil risiko dari 3 jawaban kuesioner (skor masing-masing 1..3).
+     * Item rekomendasi terstruktur untuk ditampilkan pada kartu analisis di UI.
      */
+    public static class RekomendasiItem {
+        public enum Level { SEHAT, INFO, PERHATIAN, PERINGATAN }
+
+        private final Level level;
+        private final String judul;
+        private final String isi;
+
+        public RekomendasiItem(Level level, String judul, String isi) {
+            this.level = level;
+            this.judul = judul;
+            this.isi = isi;
+        }
+
+        public Level getLevel() {
+            return level;
+        }
+
+        public String getJudul() {
+            return judul;
+        }
+
+        public String getIsi() {
+            return isi;
+        }
+    }
+
     public ProfilRisiko evaluasiProfilRisiko(int skorHorison, int skorToleransi, int skorTujuan) {
         int totalSkor = clampSkor(skorHorison) + clampSkor(skorToleransi) + clampSkor(skorTujuan);
         if (totalSkor <= 4) {
@@ -31,83 +57,116 @@ public class PenasihatInvestasi {
         return Math.max(1, Math.min(3, skor));
     }
 
-    /**
-     * Menghasilkan rekomendasi keuangan & penyeimbangan portofolio berdasarkan kondisi pengguna.
-     */
-    public List<String> buatRekomendasi(Pengguna pengguna) {
-        List<String> rekomendasi = new ArrayList<>();
+    public List<RekomendasiItem> buatRekomendasiDetail(Pengguna pengguna) {
+        List<RekomendasiItem> items = new ArrayList<>();
         DompetKeuangan dompet = pengguna.getDompet();
         PortofolioInvestasi portofolio = pengguna.getPortofolio();
         ProfilRisiko profil = pengguna.getProfilRisiko();
 
-        // 1. Evaluasi Rasio Arus Kas
+        // 1. Evaluasi rasio pengeluaran konsumsi terhadap pemasukan
         double pemasukan = dompet.getTotalPemasukan();
-        double pengeluaran = dompet.getTotalPengeluaran();
+        double konsumsi = dompet.getTotalPengeluaranKonsumsi();
         if (pemasukan > 0) {
-            double rasioPengeluaran = (pengeluaran / pemasukan) * 100.0;
-            if (rasioPengeluaran > 80.0) {
-                rekomendasi.add(String.format(
-                        "[PERINGATAN ARUS KAS] Pengeluaran tercatat mencapai %.1f%% dari pemasukan. "
-                        + "Prioritaskan pengurangan pos sekunder sebelum menambah investasi berisiko.",
-                        rasioPengeluaran));
+            double rasioKonsumsi = (konsumsi / pemasukan) * 100.0;
+            if (rasioKonsumsi > 75.0) {
+                items.add(new RekomendasiItem(
+                        RekomendasiItem.Level.PERINGATAN,
+                        "Rasio Konsumsi Tinggi",
+                        String.format(
+                                "Pengeluaran konsumsi mencapai %.1f%% dari pemasukan. Kurangi belanja sekunder agar ruang menabung tetap terjaga.",
+                                rasioKonsumsi)));
+            } else if (rasioKonsumsi > 50.0) {
+                items.add(new RekomendasiItem(
+                        RekomendasiItem.Level.PERHATIAN,
+                        "Arus Kas Cukup Terkendali",
+                        String.format(
+                                "Pengeluaran konsumsi berada di %.1f%% dari pemasukan. Usahakan tetap di bawah 50%% agar dana investasi tumbuh lebih cepat.",
+                                rasioKonsumsi)));
             } else {
-                rekomendasi.add(String.format(
-                        "[ARUS KAS SEHAT] Rasio pengeluaran terhadap pemasukan sebesar %.1f%%. "
-                        + "Anda memiliki ruang likuiditas yang baik untuk tabungan dan investasi.",
-                        rasioPengeluaran));
+                items.add(new RekomendasiItem(
+                        RekomendasiItem.Level.SEHAT,
+                        "Arus Kas Sehat",
+                        String.format(
+                                "Pengeluaran konsumsi hanya %.1f%% dari pemasukan (Rp %,.0f). Sisa dana likuid ideal untuk tabungan dan investasi.",
+                                rasioKonsumsi, konsumsi)));
             }
         }
 
-        // 2. Evaluasi Dana Darurat & Tabungan
+        // 2. Evaluasi kecukupan dana darurat (minimal 3x penghasilan bulanan)
         double danaLikuid = dompet.getSaldoUtama() + dompet.getTotalTabungan();
-        double targetDanaDarurat = pengguna.getPenghasilanBulanan() * 3.0;
-        if (targetDanaDarurat > 0 && danaLikuid < targetDanaDarurat) {
-            rekomendasi.add(String.format(
-                    "[DANA DARURAT] Total dana likuid (Rp %,.0f) masih di bawah 3x penghasilan bulanan (Rp %,.0f). "
-                    + "Sisihkan minimal 15-20%% pemasukan ke Target Tabungan.",
-                    danaLikuid, targetDanaDarurat));
-        } else if (targetDanaDarurat > 0) {
-            rekomendasi.add(String.format(
-                    "[DANA DARURAT AMAN] Dana likuid (Rp %,.0f) telah memenuhi standar minimal 3x penghasilan.",
-                    danaLikuid));
+        double targetDarurat = pengguna.getPenghasilanBulanan() * 3.0;
+        if (targetDarurat > 0 && danaLikuid < targetDarurat) {
+            items.add(new RekomendasiItem(
+                    RekomendasiItem.Level.PERHATIAN,
+                    "Bangun Dana Darurat",
+                    String.format(
+                            "Dana likuid saat ini Rp %,.0f (target ideal minimal 3x penghasilan: Rp %,.0f). Sisihkan rutin ke Target Tabungan.",
+                            danaLikuid, targetDarurat)));
+        } else if (targetDarurat > 0) {
+            items.add(new RekomendasiItem(
+                    RekomendasiItem.Level.SEHAT,
+                    "Dana Darurat Terpenuhi",
+                    String.format(
+                            "Total dana likuid Rp %,.0f sudah melampaui batas aman 3x penghasilan bulanan.",
+                            danaLikuid)));
         }
 
-        // 3. Evaluasi Alokasi Portofolio vs Target Profil Risiko
-        rekomendasi.add(String.format(
-                "[TARGET PROFIL %s] Alokasi ideal: Deposito %.0f%% | Reksa Dana %.0f%% | Saham %.0f%%.",
-                profil.name(),
-                profil.getPorsiDeposito() * 100,
-                profil.getPorsiReksaDana() * 100,
-                profil.getPorsiSaham() * 100));
+        // 3. Target alokasi portofolio berdasarkan profil risiko
+        items.add(new RekomendasiItem(
+                RekomendasiItem.Level.INFO,
+                "Acuan Profil " + profil.name(),
+                String.format(
+                        "Proporsi ideal portofolio: Deposito %.0f%%, Reksa Dana %.0f%%, dan Saham %.0f%%.",
+                        profil.getPorsiDeposito() * 100,
+                        profil.getPorsiReksaDana() * 100,
+                        profil.getPorsiSaham() * 100)));
 
+        // 4. Evaluasi keseimbangan portofolio saat ini
         double totalInv = portofolio.getTotalNilaiSekarang();
         if (totalInv <= 0) {
-            rekomendasi.add("[MULAI INVESTASI] Portofolio investasi masih kosong. Mulailah bertahap sesuai target profil risiko di atas.");
-            return rekomendasi;
+            items.add(new RekomendasiItem(
+                    RekomendasiItem.Level.INFO,
+                    "Mulai Bangun Portofolio",
+                    "Belum ada aset investasi tercatat. Mulailah bertahap sesuai acuan profil risiko Anda."));
+            return items;
         }
 
         Map<String, Double> komposisi = portofolio.getKomposisiPerJenis();
-        evaluasiSelisihPorsi(rekomendasi, "Deposito", komposisi.getOrDefault("Deposito", 0.0) / totalInv, profil.getPorsiDeposito());
-        evaluasiSelisihPorsi(rekomendasi, "Reksa Dana", komposisi.getOrDefault("Reksa Dana", 0.0) / totalInv, profil.getPorsiReksaDana());
-        evaluasiSelisihPorsi(rekomendasi, "Saham", komposisi.getOrDefault("Saham", 0.0) / totalInv, profil.getPorsiSaham());
+        cekSelisih(items, "Deposito", komposisi.getOrDefault("Deposito", 0.0) / totalInv, profil.getPorsiDeposito());
+        cekSelisih(items, "Reksa Dana", komposisi.getOrDefault("Reksa Dana", 0.0) / totalInv, profil.getPorsiReksaDana());
+        cekSelisih(items, "Saham", komposisi.getOrDefault("Saham", 0.0) / totalInv, profil.getPorsiSaham());
 
-        return rekomendasi;
+        return items;
     }
 
-    private void evaluasiSelisihPorsi(
-            List<String> rekomendasi,
+    public List<String> buatRekomendasi(Pengguna pengguna) {
+        List<String> hasil = new ArrayList<>();
+        for (RekomendasiItem item : buatRekomendasiDetail(pengguna)) {
+            hasil.add("[" + item.getJudul() + "] " + item.getIsi());
+        }
+        return hasil;
+    }
+
+    private void cekSelisih(
+            List<RekomendasiItem> items,
             String namaInstrumen,
             double porsiAktual,
             double porsiTarget) {
         double selisihPersen = (porsiAktual - porsiTarget) * 100.0;
-        if (selisihPersen > 12.0) {
-            rekomendasi.add(String.format(
-                    "[REBALANCING] Porsi %s saat ini %.1f%% (kelebihan +%.1f%% dari target %.0f%%). Pertimbangkan diversifikasi.",
-                    namaInstrumen, porsiAktual * 100, selisihPersen, porsiTarget * 100));
-        } else if (selisihPersen < -12.0) {
-            rekomendasi.add(String.format(
-                    "[PELUANG TAMBAH] Porsi %s baru %.1f%% (kurang %.1f%% dari target %.0f%%). Disarankan menambah alokasi.",
-                    namaInstrumen, porsiAktual * 100, -selisihPersen, porsiTarget * 100));
+        if (selisihPersen > 10.0) {
+            items.add(new RekomendasiItem(
+                    RekomendasiItem.Level.PERHATIAN,
+                    "Porsi " + namaInstrumen + " Berlebih",
+                    String.format(
+                            "Bobot %s saat ini %.1f%% (+%.1f%% di atas target %.0f%%). Pertimbangkan diversifikasi ke instrumen lain.",
+                            namaInstrumen, porsiAktual * 100, selisihPersen, porsiTarget * 100)));
+        } else if (selisihPersen < -10.0) {
+            items.add(new RekomendasiItem(
+                    RekomendasiItem.Level.INFO,
+                    "Peluang Tambah " + namaInstrumen,
+                    String.format(
+                            "Bobot %s baru %.1f%% (kurang %.1f%% dari target %.0f%%). Dapat ditambah saat ada dana dingin.",
+                            namaInstrumen, porsiAktual * 100, -selisihPersen, porsiTarget * 100)));
         }
     }
 }

@@ -4,7 +4,7 @@ from PIL import Image as PILImage
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
-from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
+from pptx.enum.text import PP_ALIGN
 from pptx.util import Inches, Pt
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -12,15 +12,21 @@ CONFIG_PATH = os.path.join(BASE_DIR, "kelompok_config.json")
 DIAGRAM_DIR = os.path.join(BASE_DIR, "diagrams")
 OUT_PPTX = os.path.join(BASE_DIR, "02_Slide_Presentasi.pptx")
 
-NAVY = RGBColor(15, 23, 42)
+# Palet Editorial Akademik (Bersih, Kontras Tinggi, Tidak Monoton)
+DEEP_NAVY = RGBColor(15, 41, 66)
+EMERALD = RGBColor(5, 150, 105)
 BLUE = RGBColor(37, 99, 235)
-DARK_BLUE = RGBColor(30, 58, 138)
-BG_LIGHT = RGBColor(241, 245, 249)
+AMBER = RGBColor(217, 119, 6)
+CRIMSON = RGBColor(220, 38, 38)
+CANVAS = RGBColor(248, 250, 252)
 WHITE = RGBColor(255, 255, 255)
-TEXT_DARK = RGBColor(15, 23, 42)
-TEXT_MUTED = RGBColor(71, 85, 105)
-GREEN = RGBColor(22, 163, 74)
-BORDER = RGBColor(203, 213, 225)
+INK = RGBColor(15, 23, 42)
+MUTED = RGBColor(100, 116, 139)
+BORDER = RGBColor(226, 232, 240)
+CODE_BG = RGBColor(17, 24, 39)
+CODE_FG = RGBColor(226, 232, 240)
+
+TOTAL_SLIDES = 14
 
 
 def load_config():
@@ -28,83 +34,72 @@ def load_config():
         return json.load(f)
 
 
-def set_slide_bg(slide, color):
-    bg = slide.background
-    fill = bg.fill
+def set_bg(slide, color):
+    fill = slide.background.fill
     fill.solid()
     fill.fore_color.rgb = color
 
 
-def add_header(slide, title_text, subtitle_text, page_num):
-    bar = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0), Inches(0), Inches(13.333), Inches(1.05))
-    bar.fill.solid()
-    bar.fill.fore_color.rgb = NAVY
-    bar.line.fill.background()
+def add_top_strip(slide, tag, title, page_num):
+    # Minimalist white editorial top bar with thin bottom rule (not heavy dark banner on every slide!)
+    tag_tb = slide.shapes.add_textbox(Inches(0.6), Inches(0.32), Inches(6.0), Inches(0.28))
+    p_tag = tag_tb.text_frame.paragraphs[0]
+    p_tag.text = tag.upper()
+    p_tag.font.name = "Segoe UI"
+    p_tag.font.size = Pt(10.5)
+    p_tag.font.bold = True
+    p_tag.font.color.rgb = EMERALD
 
-    accent = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0), Inches(1.05), Inches(13.333), Inches(0.06))
-    accent.fill.solid()
-    accent.fill.fore_color.rgb = BLUE
-    accent.line.fill.background()
+    title_tb = slide.shapes.add_textbox(Inches(0.6), Inches(0.56), Inches(10.8), Inches(0.52))
+    p_t = title_tb.text_frame.paragraphs[0]
+    p_t.text = title
+    p_t.font.name = "Segoe UI"
+    p_t.font.size = Pt(24)
+    p_t.font.bold = True
+    p_t.font.color.rgb = INK
 
-    tb = slide.shapes.add_textbox(Inches(0.55), Inches(0.14), Inches(11.0), Inches(0.85))
+    pg_tb = slide.shapes.add_textbox(Inches(11.7), Inches(0.45), Inches(1.0), Inches(0.4))
+    p_pg = pg_tb.text_frame.paragraphs[0]
+    p_pg.alignment = PP_ALIGN.RIGHT
+    p_pg.text = f"{page_num:02d} / {TOTAL_SLIDES}"
+    p_pg.font.name = "Segoe UI"
+    p_pg.font.size = Pt(12)
+    p_pg.font.bold = True
+    p_pg.font.color.rgb = MUTED
+
+    line = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.6), Inches(1.16), Inches(12.13), Inches(0.02))
+    line.fill.solid()
+    line.fill.fore_color.rgb = BORDER
+    line.line.fill.background()
+
+
+def add_rect(slide, left, top, w, h, fill_rgb=WHITE, border_rgb=BORDER, rounded=True):
+    shape_type = MSO_SHAPE.ROUNDED_RECTANGLE if rounded else MSO_SHAPE.RECTANGLE
+    sh = slide.shapes.add_shape(shape_type, left, top, w, h)
+    if rounded:
+        sh.adjustments[0] = 0.04
+    sh.fill.solid()
+    sh.fill.fore_color.rgb = fill_rgb
+    if border_rgb:
+        sh.line.color.rgb = border_rgb
+        sh.line.width = Pt(1)
+    else:
+        sh.line.fill.background()
+    return sh
+
+
+def add_text(slide, left, top, w, h, text, size=13, bold=False, color=INK, align=PP_ALIGN.LEFT, font="Segoe UI"):
+    tb = slide.shapes.add_textbox(left, top, w, h)
     tf = tb.text_frame
     tf.word_wrap = True
-    p1 = tf.paragraphs[0]
-    p1.text = title_text
-    p1.font.name = "Calibri"
-    p1.font.size = Pt(24)
-    p1.font.bold = True
-    p1.font.color.rgb = WHITE
-
-    p2 = tf.add_paragraph()
-    p2.text = subtitle_text
-    p2.font.name = "Calibri"
-    p2.font.size = Pt(12.5)
-    p2.font.color.rgb = RGBColor(191, 219, 254)
-
-    pg = slide.shapes.add_textbox(Inches(12.0), Inches(0.32), Inches(0.9), Inches(0.4))
-    pgf = pg.text_frame
-    pp = pgf.paragraphs[0]
-    pp.alignment = PP_ALIGN.RIGHT
-    pp.text = f"{page_num} / 13"
-    pp.font.name = "Calibri"
-    pp.font.size = Pt(12)
-    pp.font.bold = True
-    pp.font.color.rgb = RGBColor(148, 163, 184)
-
-
-def add_card(slide, left, top, width, height, title=None, border_color=BORDER):
-    card = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, left, top, width, height)
-    card.adjustments[0] = 0.03
-    card.fill.solid()
-    card.fill.fore_color.rgb = WHITE
-    card.line.color.rgb = border_color
-    card.line.width = Pt(1)
-
-    if title:
-        tb = slide.shapes.add_textbox(left + Inches(0.2), top + Inches(0.12), width - Inches(0.4), Inches(0.4))
-        tf = tb.text_frame
-        tf.word_wrap = True
-        p = tf.paragraphs[0]
-        p.text = title
-        p.font.name = "Calibri"
-        p.font.size = Pt(15)
-        p.font.bold = True
-        p.font.color.rgb = DARK_BLUE
-    return card
-
-
-def add_bullets(slide, left, top, width, height, items, font_size=13.5):
-    tb = slide.shapes.add_textbox(left, top, width, height)
-    tf = tb.text_frame
-    tf.word_wrap = True
-    for i, item in enumerate(items):
-        p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
-        p.text = f"• {item}"
-        p.font.name = "Calibri"
-        p.font.size = Pt(font_size)
-        p.font.color.rgb = TEXT_DARK
-        p.space_after = Pt(7)
+    p = tf.paragraphs[0]
+    p.alignment = align
+    p.text = text
+    p.font.name = font
+    p.font.size = Pt(size)
+    p.font.bold = bold
+    p.font.color.rgb = color
+    return tb
 
 
 def add_image_fit(slide, filename, left, top, max_w, max_h):
@@ -119,6 +114,19 @@ def add_image_fit(slide, filename, left, top, max_w, max_h):
     slide.shapes.add_picture(path, x, y, width=w, height=h)
 
 
+def add_list(slide, left, top, w, h, items, size=12.5, space=6, color=INK):
+    tb = slide.shapes.add_textbox(left, top, w, h)
+    tf = tb.text_frame
+    tf.word_wrap = True
+    for i, item in enumerate(items):
+        p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+        p.text = f"•  {item}"
+        p.font.name = "Segoe UI"
+        p.font.size = Pt(size)
+        p.font.color.rgb = color
+        p.space_after = Pt(space)
+
+
 def generate():
     cfg = load_config()
     prs = Presentation()
@@ -126,317 +134,370 @@ def generate():
     prs.slide_height = Inches(7.5)
     blank = prs.slide_layouts[6]
 
-    # ==================== SLIDE 1: COVER ====================
+    # ==================== SLIDE 1: ASYMMETRIC SPLIT COVER ====================
     s1 = prs.slides.add_slide(blank)
-    set_slide_bg(s1, NAVY)
+    set_bg(s1, WHITE)
 
-    pill = s1.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(0.8), Inches(0.85), Inches(4.5), Inches(0.48))
-    pill.adjustments[0] = 0.5
-    pill.fill.solid()
-    pill.fill.fore_color.rgb = BLUE
-    pill.line.fill.background()
-    ptf = pill.text_frame
-    pp = ptf.paragraphs[0]
-    pp.alignment = PP_ALIGN.CENTER
-    pp.text = f"UAS PEMROGRAMAN BERORIENTASI OBJEK | KELAS {cfg['kelas']}"
-    pp.font.name = "Calibri"
-    pp.font.size = Pt(12)
-    pp.font.bold = True
-    pp.font.color.rgb = WHITE
+    # Panel kiri solid deep navy
+    left_pane = add_rect(s1, Inches(0), Inches(0), Inches(4.35), Inches(7.5), DEEP_NAVY, None, rounded=False)
+    stripe = add_rect(s1, Inches(4.35), Inches(0), Inches(0.1), Inches(7.5), EMERALD, None, rounded=False)
 
-    tb = s1.shapes.add_textbox(Inches(0.8), Inches(1.55), Inches(11.7), Inches(1.8))
-    tf = tb.text_frame
-    tf.word_wrap = True
-    p = tf.paragraphs[0]
-    p.text = f"{cfg['nama_aplikasi']} — {cfg['nama_tema']}"
-    p.font.name = "Calibri"
-    p.font.size = Pt(38)
-    p.font.bold = True
-    p.font.color.rgb = WHITE
+    logo_path = os.path.join(DIAGRAM_DIR, "logo_unsil.png")
+    if os.path.exists(logo_path):
+        s1.shapes.add_picture(logo_path, Inches(1.22), Inches(1.35), width=Inches(1.9), height=Inches(1.9))
 
-    p2 = tf.add_paragraph()
-    p2.text = f"Tema {cfg['kode_tema']} | Pendekatan OOA, OOD & OOP Berbasis Java Desktop (Swing)"
-    p2.font.name = "Calibri"
-    p2.font.size = Pt(18)
-    p2.font.color.rgb = RGBColor(147, 197, 253)
+    add_text(s1, Inches(0.4), Inches(3.55), Inches(3.55), Inches(0.9),
+             "UNIVERSITAS SILIWANGI\nFAKULTAS TEKNIK\nPROGRAM STUDI INFORMATIKA",
+             size=13, bold=True, color=WHITE, align=PP_ALIGN.CENTER)
+    add_text(s1, Inches(0.4), Inches(4.85), Inches(3.55), Inches(0.8),
+             f"UAS Pemrograman Berorientasi Objek\n{cfg['tahun_ajaran']}\nDosen: {cfg['dosen_pengampu']}",
+             size=11, color=RGBColor(191, 219, 254), align=PP_ALIGN.CENTER)
 
-    # Identitas Kelompok Card
-    card_id = s1.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(0.8), Inches(3.75), Inches(11.7), Inches(2.5))
-    card_id.adjustments[0] = 0.04
-    card_id.fill.solid()
-    card_id.fill.fore_color.rgb = RGBColor(30, 41, 59)
-    card_id.line.color.rgb = BLUE
-    card_id.line.width = Pt(1.2)
+    # Panel kanan judul + identitas
+    add_text(s1, Inches(5.05), Inches(1.05), Inches(7.6), Inches(0.38),
+             f"KELAS {cfg['kelas']}  |  TEMA {cfg['kode_tema']}",
+             size=13, bold=True, color=EMERALD)
+    add_text(s1, Inches(5.05), Inches(1.48), Inches(7.7), Inches(1.45),
+             "FinSim", size=46, bold=True, color=DEEP_NAVY)
+    add_text(s1, Inches(5.05), Inches(2.45), Inches(7.7), Inches(0.9),
+             "Personal Finance and Investment Simulator",
+             size=22, bold=True, color=INK)
+    add_text(s1, Inches(5.05), Inches(3.05), Inches(7.7), Inches(0.75),
+             "Aplikasi pengelolaan arus kas, target tabungan, evaluasi profil risiko, dan simulasi nilai investasi berbasis Java Desktop (OOA, OOD, OOP).",
+             size=13.5, color=MUTED)
 
-    tb_id = s1.shapes.add_textbox(Inches(1.1), Inches(3.92), Inches(11.1), Inches(2.2))
-    tf_id = tb_id.text_frame
-    tf_id.word_wrap = True
-    ph = tf_id.paragraphs[0]
-    ph.text = f"Anggota Kelompok (Kelas {cfg['kelas']}) — Dosen Pengampu: {cfg['dosen_pengampu']}"
-    ph.font.name = "Calibri"
-    ph.font.size = Pt(15)
-    ph.font.bold = True
-    ph.font.color.rgb = RGBColor(191, 219, 254)
-    ph.space_after = Pt(10)
+    rule1 = add_rect(s1, Inches(5.05), Inches(4.05), Inches(7.4), Inches(0.025), BORDER, None, rounded=False)
+    add_text(s1, Inches(5.05), Inches(4.25), Inches(7.4), Inches(0.35),
+             "ANGGOTA KELOMPOK", size=11, bold=True, color=MUTED)
 
-    for m in cfg["anggota"]:
-        pm = tf_id.add_paragraph()
-        pm.text = f"• {m['nim']} — {m['nama']}"
-        pm.font.name = "Calibri"
-        pm.font.size = Pt(15)
-        pm.font.color.rgb = WHITE
-        pm.space_after = Pt(6)
+    for idx, m in enumerate(cfg["anggota"]):
+        y_row = Inches(4.7 + idx * 0.68)
+        badge = add_rect(s1, Inches(5.05), y_row, Inches(2.15), Inches(0.46), CANVAS, BORDER)
+        add_text(s1, Inches(5.12), y_row + Inches(0.08), Inches(2.0), Inches(0.3),
+                 m["nim"], size=12, bold=True, color=DEEP_NAVY, align=PP_ALIGN.CENTER)
+        add_text(s1, Inches(7.4), y_row + Inches(0.06), Inches(5.2), Inches(0.35),
+                 m["nama"], size=14.5, bold=True, color=INK)
 
-    foot = s1.shapes.add_textbox(Inches(0.8), Inches(6.6), Inches(11.7), Inches(0.45))
-    pf = foot.text_frame.paragraphs[0]
-    pf.text = f"{cfg['institusi']} | {cfg['tahun_ajaran']}"
-    pf.font.name = "Calibri"
-    pf.font.size = Pt(13)
-    pf.font.color.rgb = RGBColor(148, 163, 184)
-
-    # ==================== SLIDE 2: PERMASALAHAN & TUJUAN ====================
+    # ==================== SLIDE 2: PERMASALAHAN & SOLUSI ====================
     s2 = prs.slides.add_slide(blank)
-    set_slide_bg(s2, BG_LIGHT)
-    add_header(s2, "Latar Belakang, Permasalahan & Tujuan", "Tahap 1 — Object-Oriented Analysis (OOA)", 2)
+    set_bg(s2, CANVAS)
+    add_top_strip(s2, "Pendahuluan & Analisis Masalah", "Mengapa FinSim Dibangun?", 2)
 
-    add_card(s2, Inches(0.55), Inches(1.4), Inches(5.9), Inches(5.6), "Permasalahan yang Dihadapi", RGBColor(220, 38, 38))
-    add_bullets(s2, Inches(0.8), Inches(2.05), Inches(5.4), Inches(4.7), [
-        "Arus kas pribadi (pemasukan vs pengeluaran) sering tidak tercatat terstruktur sehingga sulit dievaluasi.",
-        "Dana darurat/tabungan sering tercampur dengan uang belanja harian dan tidak memiliki target progres yang jelas.",
-        "Investor pemula belum memahami kesesuaian instrumen investasi (Deposito, Reksa Dana, Saham) dengan profil risiko masing-masing.",
-        "Sulit memperkirakan dampak fluktuasi pasar (skenario untung maupun krisis/rugi) terhadap nilai total portofolio."
-    ], font_size=15)
+    problems = [
+        ("01", "Arus Kas Tidak Terpisah", "Belanja rutin sering bercampur dengan dana tabungan dan modal investasi, sehingga sulit menilai apakah pola konsumsi masih sehat.", CRIMSON),
+        ("02", "Investasi Tanpa Profil Risiko", "Investor pemula kerap membeli instrumen tanpa mengetahui porsi ideal antara Deposito, Reksa Dana, dan Saham sesuai toleransi risikonya.", AMBER),
+        ("03", "Dampak Fluktuasi Sulit Diukur", "Tanpa simulasi skenario untung dan rugi, pemilik dana tidak dapat memperkirakan ketahanan portofolio ketika pasar mengalami koreksi atau krisis.", BLUE),
+    ]
+    for i, (num, title, desc, col) in enumerate(problems):
+        lx = Inches(0.6 + i * 4.15)
+        add_rect(s2, lx, Inches(1.48), Inches(3.88), Inches(3.15), WHITE, BORDER)
+        add_rect(s2, lx, Inches(1.48), Inches(3.88), Inches(0.08), col, None, rounded=False)
+        add_text(s2, lx + Inches(0.24), Inches(1.72), Inches(0.9), Inches(0.55), num, size=26, bold=True, color=col)
+        add_text(s2, lx + Inches(0.24), Inches(2.35), Inches(3.4), Inches(0.45), title, size=15, bold=True, color=INK)
+        add_text(s2, lx + Inches(0.24), Inches(2.86), Inches(3.4), Inches(1.6), desc, size=12.5, color=MUTED)
 
-    add_card(s2, Inches(6.85), Inches(1.4), Inches(5.9), Inches(5.6), "Solusi & Tujuan Aplikasi FinSim", GREEN)
-    add_bullets(s2, Inches(7.1), Inches(2.05), Inches(5.4), Inches(4.7), [
-        "Membangun sistem keuangan terpadu berbasis OOP untuk mencatat pemasukan, pengeluaran, dan target tabungan.",
-        "Menyediakan kuesioner penentuan Profil Risiko (Konservatif, Moderat, Agresif) beserta rekomendasi alokasi ideal.",
-        "Menerapkan simulasi perubahan nilai aset secara polimorfik pada kondisi Optimis, Stabil, Koreksi, Krisis, maupun Custom.",
-        "Menjamin keandalan data dengan validasi saldo/nominal (Exception Handling) serta penyimpanan lokal otomatis."
-    ], font_size=15)
+    # Bottom Solution Banner
+    add_rect(s2, Inches(0.6), Inches(4.92), Inches(12.13), Inches(2.05), DEEP_NAVY, None)
+    add_text(s2, Inches(0.95), Inches(5.15), Inches(3.2), Inches(0.4), "SOLUSI FINSIM (D16)", size=12, bold=True, color=EMERALD)
+    add_text(s2, Inches(0.95), Inches(5.52), Inches(11.4), Inches(1.25),
+             "Menyatukan pencatatan arus kas (pemasukan vs konsumsi riil), progres target tabungan, kuesioner profil risiko, rekomendasi penyeimbangan aset, serta simulator pasar polimorfik dalam satu aplikasi desktop Java dengan penyimpanan lokal otomatis.",
+             size=14.5, color=WHITE)
 
-    # ==================== SLIDE 3: AKTOR, ATURAN BISNIS & KEBUTUHAN ====================
+    # ==================== SLIDE 3: OOA ATURAN BISNIS & KEBUTUHAN ====================
     s3 = prs.slides.add_slide(blank)
-    set_slide_bg(s3, BG_LIGHT)
-    add_header(s3, "Aktor, Aturan Bisnis & Spesifikasi Kebutuhan", "OOA — 8 Aturan Bisnis, 10 Kebutuhan Fungsional & 4 Nonfungsional", 3)
+    set_bg(s3, CANVAS)
+    add_top_strip(s3, "Object-Oriented Analysis (OOA)", "Aktor, Aturan Bisnis, dan Spesifikasi Kebutuhan", 3)
 
-    add_card(s3, Inches(0.55), Inches(1.35), Inches(5.8), Inches(5.7), "Aktor & Aturan Bisnis Utama")
-    add_bullets(s3, Inches(0.78), Inches(1.92), Inches(5.35), Inches(5.0), [
-        "Aktor: Pengguna (Utama) & Penyimpanan Lokal File System (Sekunder).",
-        "BR-01: Nominal transaksi, target, & modal harus > 0.",
-        "BR-02: Pengeluaran/tabungan/beli aset tidak boleh melebihi saldo.",
-        "BR-03: Profil risiko dihitung otomatis dari skor kuesioner (3-9).",
-        "BR-04: Alokasi ideal: Konservatif (60/30/10), Moderat (30/45/25), Agresif (10/30/60).",
-        "BR-05: Simulasi nilai bersifat polimorfik (Deposito tetap, Reksa Dana moderat, Saham ber-beta).",
-        "BR-06/07: Pencairan mengembalikan dana ke saldo; target >=100% jadi TERCAPAI.",
-    ], font_size=13)
+    # Kiri: Tabel ringkas aturan bisnis
+    add_rect(s3, Inches(0.6), Inches(1.42), Inches(7.2), Inches(5.6), WHITE, BORDER)
+    add_text(s3, Inches(0.85), Inches(1.6), Inches(6.7), Inches(0.35), "Aturan Bisnis Utama (BR-01 s.d. BR-08)", size=14, bold=True, color=DEEP_NAVY)
 
-    add_card(s3, Inches(6.6), Inches(1.35), Inches(6.15), Inches(3.4), "10 Kebutuhan Fungsional (Min. 8)")
-    add_bullets(s3, Inches(6.82), Inches(1.88), Inches(5.7), Inches(2.75), [
-        "KF-01..03: Kelola profil risiko, catat pemasukan/pengeluaran, filter arus kas.",
-        "KF-04..06: Target & alokasi tabungan, beli aset investasi, cairkan aset.",
-        "KF-07..10: Rekomendasi cerdas, simulasi untung/rugi, hitung Net Worth, simpan/muat data."
-    ], font_size=13)
+    br_items = [
+        "BR-01: Nominal transaksi, target tabungan, dan modal aset wajib > 0.",
+        "BR-02: Pengeluaran, alokasi tabungan, & beli aset tidak boleh melebihi saldo.",
+        "BR-03: Profil risiko (Konservatif/Moderat/Agresif) dihitung dari skor kuesioner.",
+        "BR-04: Target ideal Deposito/RD/Saham: 60/30/10, 30/45/25, dan 10/30/60.",
+        "BR-05: Rumus simulasi berbeda per instrumen (bunga tetap, sensitivitas RD, beta Saham).",
+        "BR-06: Pencairan aset mengembalikan nilai terkini ke saldo utama.",
+        "BR-07: Target tabungan otomatis berstatus TERCAPAI saat progres >= 100%.",
+        "BR-08: Perubahan data tersimpan otomatis ke berkas .dat & ekspor .csv.",
+    ]
+    add_list(s3, Inches(0.85), Inches(2.05), Inches(6.7), Inches(4.8), br_items, size=12, space=7)
 
-    add_card(s3, Inches(6.6), Inches(4.95), Inches(6.15), Inches(2.1), "4 Kebutuhan Nonfungsional (Min. 3)")
-    add_bullets(s3, Inches(6.82), Inches(5.45), Inches(5.7), Inches(1.5), [
-        "KNF-01 Usability: GUI Swing bersih dengan KPI card & grafik.",
-        "KNF-02 Reliability: Validasi via Exception Handling anti-crash.",
-        "KNF-03/04 Portability & Maintainability: Java SE 23 tanpa DB eksternal, arsitektur modular."
-    ], font_size=12.5)
+    # Kanan: 3 Stat boxes + Ringkasan KF/KNF
+    stats = [("2", "Aktor Sistem", DEEP_NAVY), ("10", "Kebutuhan Fungsional", EMERALD), ("4", "Nonfungsional", BLUE)]
+    for i, (val, lbl, col) in enumerate(stats):
+        sx = Inches(8.1 + i * 1.6)
+        add_rect(s3, sx, Inches(1.42), Inches(1.48), Inches(1.22), WHITE, BORDER)
+        add_text(s3, sx, Inches(1.55), Inches(1.48), Inches(0.55), val, size=26, bold=True, color=col, align=PP_ALIGN.CENTER)
+        add_text(s3, sx + Inches(0.05), Inches(2.12), Inches(1.38), Inches(0.45), lbl, size=10, bold=True, color=MUTED, align=PP_ALIGN.CENTER)
 
-    # ==================== SLIDE 4: USE CASE DIAGRAM & SCENARIO ====================
+    add_rect(s3, Inches(8.1), Inches(2.85), Inches(4.65), Inches(2.05), WHITE, BORDER)
+    add_text(s3, Inches(8.3), Inches(2.98), Inches(4.2), Inches(0.32), "Cakupan Kebutuhan Fungsional", size=13, bold=True, color=EMERALD)
+    add_list(s3, Inches(8.3), Inches(3.35), Inches(4.25), Inches(1.45), [
+        "Profil risiko, pencatatan, filter & pencarian transaksi.",
+        "Target & alokasi tabungan, beli/cairkan aset investasi.",
+        "Rekomendasi keuangan, simulasi pasar, Net Worth & simpan data."
+    ], size=11.5, space=5)
+
+    add_rect(s3, Inches(8.1), Inches(5.1), Inches(4.65), Inches(1.92), WHITE, BORDER)
+    add_text(s3, Inches(8.3), Inches(5.23), Inches(4.2), Inches(0.32), "Kebutuhan Nonfungsional", size=13, bold=True, color=BLUE)
+    add_list(s3, Inches(8.3), Inches(5.6), Inches(4.25), Inches(1.35), [
+        "Usability (GUI modern), Reliability (Exception Handling).",
+        "Portability (Java SE tanpa DB server) & Modularitas paket."
+    ], size=11.5, space=5)
+
+    # ==================== SLIDE 4: USE CASE DIAGRAM & SCENARIOS ====================
     s4 = prs.slides.add_slide(blank)
-    set_slide_bg(s4, BG_LIGHT)
-    add_header(s4, "Use Case Diagram & Use Case Scenario", "OOA — 9 Use Case Utama & 4 Skenario Detail", 4)
+    set_bg(s4, CANVAS)
+    add_top_strip(s4, "Object-Oriented Analysis (OOA)", "Use Case Diagram & Skenario Utama", 4)
 
-    add_card(s4, Inches(0.55), Inches(1.35), Inches(6.4), Inches(5.75))
-    add_image_fit(s4, "01_UseCase_Diagram.png", Inches(0.65), Inches(1.45), Inches(6.2), Inches(5.55))
+    add_rect(s4, Inches(0.6), Inches(1.38), Inches(6.75), Inches(5.7), WHITE, BORDER)
+    add_image_fit(s4, "01_UseCase_Diagram.png", Inches(0.7), Inches(1.48), Inches(6.55), Inches(5.5))
 
-    add_card(s4, Inches(7.2), Inches(1.35), Inches(5.55), Inches(5.75), "Ringkasan Use Case Scenario")
-    add_bullets(s4, Inches(7.42), Inches(1.92), Inches(5.1), Inches(5.05), [
-        "UC-01 Profil Risiko: Pengguna mengisi 3 pertanyaan kuesioner -> sistem menghitung skor & memperbarui target rekomendasi ideal.",
-        "UC-02 Transaksi Keuangan: Input pemasukan/pengeluaran -> <<include>> validasi saldo/nominal -> update saldo atau lempar exception.",
-        "UC-04 Beli Aset Investasi: Pilih Deposito/Reksa Dana/Saham -> validasi saldo -> catat pengeluaran investasi & tambah aset ke portofolio.",
-        "UC-07 Simulasi Investasi: Pilih skenario pasar & durasi -> hitung proyeksi polimorfik tiap aset -> tampilkan tabel & grafik untung/rugi."
-    ], font_size=13.5)
+    scenarios = [
+        ("UC-01  Profil Risiko", "Pengguna mengisi 3 pertanyaan kuesioner. Sistem menghitung skor (3-9) lalu memperbarui target rekomendasi portofolio.", DEEP_NAVY),
+        ("UC-02  Catat Transaksi", "Input pemasukan atau pengeluaran melewati validasi nominal > 0 dan kecukupan saldo sebelum mengubah DompetKeuangan.", BLUE),
+        ("UC-04  Beli Aset Investasi", "Memilih Deposito, Reksa Dana, atau Saham. Saldo terpotong sebagai mutasi Investasi dan aset masuk PortofolioInvestasi.", EMERALD),
+        ("UC-07  Simulasi Untung/Rugi", "Memilih skenario pasar dan durasi bulan. Sistem menghitung proyeksi polimorfik tiap aset serta opsi penerapan nilai.", AMBER),
+    ]
+    for i, (head, desc, col) in enumerate(scenarios):
+        sy = Inches(1.38 + i * 1.46)
+        add_rect(s4, Inches(7.6), sy, Inches(5.13), Inches(1.32), WHITE, BORDER)
+        add_rect(s4, Inches(7.6), sy, Inches(0.08), Inches(1.32), col, None, rounded=False)
+        add_text(s4, Inches(7.85), sy + Inches(0.12), Inches(4.7), Inches(0.32), head, size=13, bold=True, color=col)
+        add_text(s4, Inches(7.85), sy + Inches(0.46), Inches(4.7), Inches(0.8), desc, size=11.5, color=INK)
 
     # ==================== SLIDE 5: CONCEPTUAL CLASS DIAGRAM ====================
     s5 = prs.slides.add_slide(blank)
-    set_slide_bg(s5, BG_LIGHT)
-    add_header(s5, "Conceptual Class Diagram", "OOA — Identifikasi Objek & Kelas Domain Keuangan", 5)
+    set_bg(s5, CANVAS)
+    add_top_strip(s5, "Object-Oriented Analysis (OOA)", "Conceptual Class Diagram", 5)
 
-    add_card(s5, Inches(0.55), Inches(1.35), Inches(8.1), Inches(5.75))
-    add_image_fit(s5, "02_Conceptual_Class_Diagram.png", Inches(0.65), Inches(1.45), Inches(7.9), Inches(5.55))
+    add_rect(s5, Inches(0.6), Inches(1.38), Inches(12.13), Inches(4.55), WHITE, BORDER)
+    add_image_fit(s5, "02_Conceptual_Class_Diagram.png", Inches(0.75), Inches(1.46), Inches(11.83), Inches(4.38))
 
-    add_card(s5, Inches(8.9), Inches(1.35), Inches(3.85), Inches(5.75), "Entitas Domain Utama")
-    add_bullets(s5, Inches(9.12), Inches(1.95), Inches(3.45), Inches(4.95), [
-        "Pengguna sebagai pemilik DompetKeuangan & PortofolioInvestasi.",
-        "Transaksi dispesialisasikan menjadi Pemasukan & Pengeluaran.",
-        "TargetTabungan dikelola di dalam DompetKeuangan.",
-        "AsetInvestasi dispesialisasikan menjadi Deposito, ReksaDana, dan Saham.",
-        "PenasihatInvestasi & SimulatorInvestasi beroperasi pada portofolio."
-    ], font_size=13.5)
+    notes = [
+        ("Hierarki Transaksi", "Transaksi dispesialisasikan menjadi Pemasukan dan Pengeluaran dalam DompetKeuangan."),
+        ("Hierarki Investasi", "AsetInvestasi diturunkan menjadi Deposito, ReksaDana, dan Saham di dalam PortofolioInvestasi."),
+        ("Layanan Domain", "PenasihatInvestasi mengevaluasi portofolio; SimulatorInvestasi memproyeksikan skenario pasar."),
+    ]
+    for i, (h, d) in enumerate(notes):
+        nx = Inches(0.6 + i * 4.15)
+        add_rect(s5, nx, Inches(6.08), Inches(3.88), Inches(1.05), WHITE, BORDER)
+        add_text(s5, nx + Inches(0.18), Inches(6.16), Inches(3.52), Inches(0.28), h, size=12, bold=True, color=DEEP_NAVY)
+        add_text(s5, nx + Inches(0.18), Inches(6.46), Inches(3.52), Inches(0.6), d, size=10.5, color=MUTED)
 
     # ==================== SLIDE 6: DESIGN CLASS DIAGRAM ====================
     s6 = prs.slides.add_slide(blank)
-    set_slide_bg(s6, BG_LIGHT)
-    add_header(s6, "Design Class Diagram (OOD)", "OOD — 18 Kelas/Interface/Enum dengan Visibility & Relasi Lengkap", 6)
+    set_bg(s6, CANVAS)
+    add_top_strip(s6, "Object-Oriented Design (OOD)", "Design Class Diagram (18 Kelas, Interface & Enum)", 6)
 
-    add_card(s6, Inches(0.55), Inches(1.3), Inches(8.25), Inches(5.85))
-    add_image_fit(s6, "03_Design_Class_Diagram.png", Inches(0.65), Inches(1.38), Inches(8.05), Inches(5.7))
+    add_rect(s6, Inches(0.6), Inches(1.36), Inches(8.35), Inches(5.76), WHITE, BORDER)
+    add_image_fit(s6, "03_Design_Class_Diagram.png", Inches(0.7), Inches(1.44), Inches(8.15), Inches(5.6))
 
-    add_card(s6, Inches(9.0), Inches(1.3), Inches(3.75), Inches(5.85), "Highlight Desain (OOD)")
-    add_bullets(s6, Inches(9.2), Inches(1.9), Inches(3.35), Inches(5.1), [
-        "Visibility ketat (- private, # protected, + public).",
-        "Interface Simulatable diimplementasikan oleh abstract class AsetInvestasi.",
-        "Composition: Pengguna *-- DompetKeuangan & PortofolioInvestasi.",
-        "Aggregation: PortofolioInvestasi o-- AsetInvestasi.",
-        "Hierarki Exception: KeuanganException -> NominalTidakValid, SaldoTidakCukup, AsetTidakDitemukan."
-    ], font_size=13)
+    pkgs = [
+        ("finsim.model", "Pengguna, DompetKeuangan, Transaksi, Pemasukan, Pengeluaran, TargetTabungan, PortofolioInvestasi, AsetInvestasi, Deposito, ReksaDana, Saham, Simulatable, Enum.", BLUE),
+        ("finsim.service", "PenasihatInvestasi (evaluasi profil & rekomendasi) dan SimulatorInvestasi (proyeksi polimorfik).", EMERALD),
+        ("finsim.storage", "DataStorage untuk serialisasi berkas lokal (.dat) dan ekspor otomatis ringkasan CSV.", DEEP_NAVY),
+        ("finsim.exception", "Hierarki KeuanganException: NominalTidakValid, SaldoTidakCukup, AsetTidakDitemukan.", CRIMSON),
+    ]
+    for i, (pname, pdesc, col) in enumerate(pkgs):
+        py = Inches(1.36 + i * 1.47)
+        add_rect(s6, Inches(9.18), py, Inches(3.55), Inches(1.33), WHITE, BORDER)
+        add_rect(s6, Inches(9.18), py, Inches(3.55), Inches(0.06), col, None, rounded=False)
+        add_text(s6, Inches(9.35), py + Inches(0.14), Inches(3.2), Inches(0.3), pname, size=12.5, bold=True, color=col, font="Consolas")
+        add_text(s6, Inches(9.35), py + Inches(0.46), Inches(3.22), Inches(0.82), pdesc, size=10.5, color=INK)
 
-    # ==================== SLIDE 7: SEQUENCE DIAGRAMS ====================
+    # ==================== SLIDE 7: SEQUENCE DIAGRAM 1 & 2 ====================
     s7 = prs.slides.add_slide(blank)
-    set_slide_bg(s7, BG_LIGHT)
-    add_header(s7, "Sequence Diagram (3 Skenario Interaksi)", "OOD — Alur Pesan Antar Objek pada Fitur Inti", 7)
+    set_bg(s7, CANVAS)
+    add_top_strip(s7, "Object-Oriented Design (OOD)", "Sequence Diagram — Transaksi & Pembelian Aset", 7)
 
-    add_card(s7, Inches(0.45), Inches(1.35), Inches(4.0), Inches(5.75), "1. Transaksi & Validasi")
-    add_image_fit(s7, "04_Sequence_Transaksi_Keuangan.png", Inches(0.55), Inches(1.85), Inches(3.8), Inches(5.15))
+    add_rect(s7, Inches(0.6), Inches(1.38), Inches(5.92), Inches(5.72), WHITE, BORDER)
+    add_text(s7, Inches(0.8), Inches(1.5), Inches(5.5), Inches(0.32), "1. Pencatatan Transaksi & Validasi Saldo", size=13, bold=True, color=DEEP_NAVY)
+    add_image_fit(s7, "04_Sequence_Transaksi_Keuangan.png", Inches(0.7), Inches(1.88), Inches(5.72), Inches(5.12))
 
-    add_card(s7, Inches(4.65), Inches(1.35), Inches(4.0), Inches(5.75), "2. Pembelian Aset")
-    add_image_fit(s7, "05_Sequence_Beli_Aset_Investasi.png", Inches(4.75), Inches(1.85), Inches(3.8), Inches(5.15))
+    add_rect(s7, Inches(6.81), Inches(1.38), Inches(5.92), Inches(5.72), WHITE, BORDER)
+    add_text(s7, Inches(7.01), Inches(1.5), Inches(5.5), Inches(0.32), "2. Pembelian Aset Investasi & Update Portofolio", size=13, bold=True, color=DEEP_NAVY)
+    add_image_fit(s7, "05_Sequence_Beli_Aset_Investasi.png", Inches(6.91), Inches(1.88), Inches(5.72), Inches(5.12))
 
-    add_card(s7, Inches(8.85), Inches(1.35), Inches(4.0), Inches(5.75), "3. Simulasi Polimorfik")
-    add_image_fit(s7, "06_Sequence_Simulasi_Investasi.png", Inches(8.95), Inches(1.85), Inches(3.8), Inches(5.15))
-
-    # ==================== SLIDE 8: ACTIVITY DIAGRAMS & STORAGE ====================
+    # ==================== SLIDE 8: SEQUENCE 3 & PENYIMPANAN DATA ====================
     s8 = prs.slides.add_slide(blank)
-    set_slide_bg(s8, BG_LIGHT)
-    add_header(s8, "Activity Diagram & Penyimpanan Data", "OOD — Alur Aktivitas Sistem & Persistensi Lokal", 8)
+    set_bg(s8, CANVAS)
+    add_top_strip(s8, "Object-Oriented Design (OOD)", "Sequence Simulasi Polimorfik & Mekanisme Penyimpanan", 8)
 
-    add_card(s8, Inches(0.5), Inches(1.35), Inches(4.4), Inches(5.75), "Activity 1: Transaksi & Tabungan")
-    add_image_fit(s8, "07_Activity_Pengelolaan_Keuangan_Tabungan.png", Inches(0.6), Inches(1.85), Inches(4.2), Inches(5.15))
+    add_rect(s8, Inches(0.6), Inches(1.38), Inches(8.45), Inches(5.72), WHITE, BORDER)
+    add_text(s8, Inches(0.8), Inches(1.5), Inches(8.0), Inches(0.32), "3. Simulasi Perubahan Nilai Investasi (Loop Polimorfik)", size=13, bold=True, color=DEEP_NAVY)
+    add_image_fit(s8, "06_Sequence_Simulasi_Investasi.png", Inches(0.72), Inches(1.88), Inches(8.2), Inches(5.12))
 
-    add_card(s8, Inches(5.1), Inches(1.35), Inches(4.4), Inches(5.75), "Activity 2: Profil Risiko & Simulasi")
-    add_image_fit(s8, "08_Activity_Profil_Risiko_dan_Simulasi.png", Inches(5.2), Inches(1.85), Inches(4.2), Inches(5.15))
+    add_rect(s8, Inches(9.28), Inches(1.38), Inches(3.45), Inches(5.72), DEEP_NAVY, None)
+    add_text(s8, Inches(9.52), Inches(1.62), Inches(3.0), Inches(0.4), "Mekanisme Penyimpanan Data", size=14.5, bold=True, color=WHITE)
+    add_list(s8, Inches(9.52), Inches(2.15), Inches(2.98), Inches(4.7), [
+        "Serialisasi objek Java ke data/finsim_data.dat agar profil, transaksi, tabungan, dan portofolio tetap tersimpan saat aplikasi ditutup.",
+        "Ekspor otomatis ke data/ringkasan_keuangan.csv agar mudah dibuka lewat Excel.",
+        "Berjalan mandiri di semua sistem dengan JDK tanpa server database tambahan."
+    ], size=12, space=12, color=RGBColor(226, 232, 240))
 
-    add_card(s8, Inches(9.7), Inches(1.35), Inches(3.15), Inches(5.75), "Mekanisme Penyimpanan")
-    add_bullets(s8, Inches(9.88), Inches(1.95), Inches(2.8), Inches(5.0), [
-        "Serialisasi objek Java ke data/finsim_data.dat agar seluruh transaksi, tabungan, dan portofolio tetap utuh antar sesi.",
-        "Ekspor otomatis ringkasan & histori ke data/ringkasan_keuangan.csv.",
-        "Zero external DB setup: langsung jalan di JDK mana pun."
-    ], font_size=12.5)
-
-    # ==================== SLIDE 9: IMPLEMENTASI OOP (4 PILAR) ====================
+    # ==================== SLIDE 9: ACTIVITY DIAGRAMS ====================
     s9 = prs.slides.add_slide(blank)
-    set_slide_bg(s9, BG_LIGHT)
-    add_header(s9, "Implementasi OOP — Empat Pilar Utama", "OOP — Encapsulation, Inheritance, Polymorphism, Abstraction", 9)
+    set_bg(s9, CANVAS)
+    add_top_strip(s9, "Object-Oriented Design (OOD)", "Activity Diagram — Alur Operasional Utama", 9)
 
-    pillars = [
-        ("1. Encapsulation", [
-            "Atribut sensitif (saldoUtama, nominal, modalAwal, nilaiSekarang) bersifat private/protected.",
-            "Validasi input di constructor & setter mencegah nilai <= 0 atau usia tidak valid."
-        ]),
-        ("2. Abstraction", [
-            "abstract class Transaksi & abstract class AsetInvestasi mendefinisikan kontrak dasar.",
-            "Interface Simulatable memisahkan kontrak simulasi pasar dari detail instrumen."
-        ]),
-        ("3. Inheritance", [
-            "Pemasukan & Pengeluaran mewarisi Transaksi.",
-            "Deposito, ReksaDana, & Saham mewarisi AsetInvestasi."
-        ]),
-        ("4. Polymorphism", [
-            "hitungDampakSaldo() -> +nominal (Pemasukan) vs -nominal (Pengeluaran).",
-            "hitungRasioReturn() -> Deposito tetap pro-rata, ReksaDana sensitivitas 0.45, Saham dikali Beta."
-        ]),
-    ]
-    positions = [
-        (Inches(0.55), Inches(1.4)),
-        (Inches(6.85), Inches(1.4)),
-        (Inches(0.55), Inches(4.35)),
-        (Inches(6.85), Inches(4.35)),
-    ]
-    for (title, bullets), (lx, ty) in zip(pillars, positions):
-        add_card(s9, lx, ty, Inches(5.9), Inches(2.65), title)
-        add_bullets(s9, lx + Inches(0.22), ty + Inches(0.58), Inches(5.45), Inches(1.95), bullets, font_size=13.5)
+    add_rect(s9, Inches(0.6), Inches(1.38), Inches(5.92), Inches(5.72), WHITE, BORDER)
+    add_text(s9, Inches(0.8), Inches(1.5), Inches(5.5), Inches(0.32), "Activity 1: Transaksi Keuangan & Alokasi Tabungan", size=13, bold=True, color=DEEP_NAVY)
+    add_image_fit(s9, "07_Activity_Pengelolaan_Keuangan_Tabungan.png", Inches(0.7), Inches(1.88), Inches(5.72), Inches(5.12))
 
-    # ==================== SLIDE 10: EXCEPTION, COLLECTION & DECISION LOGIC ====================
+    add_rect(s9, Inches(6.81), Inches(1.38), Inches(5.92), Inches(5.72), WHITE, BORDER)
+    add_text(s9, Inches(7.01), Inches(1.5), Inches(5.5), Inches(0.32), "Activity 2: Profil Risiko, Rekomendasi & Simulasi", size=13, bold=True, color=DEEP_NAVY)
+    add_image_fit(s9, "08_Activity_Profil_Risiko_dan_Simulasi.png", Inches(6.91), Inches(1.88), Inches(5.72), Inches(5.12))
+
+    # ==================== SLIDE 10: IMPLEMENTASI OOP (CODE SHOWCASE) ====================
     s10 = prs.slides.add_slide(blank)
-    set_slide_bg(s10, BG_LIGHT)
-    add_header(s10, "Exception, Collection & Decision Engine", "OOP — Penanganan Kesalahan, Struktur Data & Logika Simulasi", 10)
+    set_bg(s10, CANVAS)
+    add_top_strip(s10, "Object-Oriented Programming (OOP)", "Implementasi Konsep PBO pada Kode Sumber Java", 10)
 
-    add_card(s10, Inches(0.55), Inches(1.4), Inches(5.9), Inches(2.65), "Exception Handling (Custom Hierarchy)")
-    add_bullets(s10, Inches(0.78), Inches(1.98), Inches(5.45), Inches(1.95), [
-        "KeuanganException sebagai induk checked exception domain.",
-        "NominalTidakValidException: menolak nominal <= 0 atau format salah.",
-        "SaldoTidakCukupException & AsetTidakDitemukanException menjaga integritas saldo & portofolio."
-    ], font_size=13)
+    blocks = [
+        (
+            "Encapsulation & Validasi",
+            "Transaksi.java — atribut protected & validasi di constructor",
+            "if (nominal <= 0 || Double.isNaN(nominal)) {\n"
+            "    throw new NominalTidakValidException(\n"
+            "        \"Nominal transaksi harus lebih dari 0.\");\n"
+            "}",
+            BLUE,
+        ),
+        (
+            "Abstraction & Inheritance",
+            "AsetInvestasi.java mengimplementasikan interface Simulatable",
+            "public abstract class AsetInvestasi\n"
+            "        implements Simulatable, Serializable {\n"
+            "    protected abstract double hitungRasioReturn(\n"
+            "        double perubahanPasar, int jumlahBulan);\n"
+            "}",
+            DEEP_NAVY,
+        ),
+        (
+            "Polymorphism",
+            "Deposito.java vs Saham.java — rumus return sesuai risiko",
+            "// Deposito (bunga tetap pro-rata)\n"
+            "return bungaTahunan * (jumlahBulan / 12.0);\n"
+            "// Saham (sensitif beta pasar + dividen)\n"
+            "return (koefisienBeta * pasar) + dividen;",
+            EMERALD,
+        ),
+        (
+            "Exception Handling & Collection",
+            "DompetKeuangan.java & PortofolioInvestasi.java",
+            "if (dampak < 0 && (saldoUtama + dampak) < 0)\n"
+            "    throw new SaldoTidakCukupException(saldoUtama, -dampak);\n"
+            "// ArrayList<AsetInvestasi> & LinkedHashMap<String, Double>\n"
+            "komposisi.merge(aset.getJenisAset(), nilai, Double::sum);",
+            AMBER,
+        ),
+    ]
+    coords = [
+        (Inches(0.6), Inches(1.4)),
+        (Inches(6.82), Inches(1.4)),
+        (Inches(0.6), Inches(4.35)),
+        (Inches(6.82), Inches(4.35)),
+    ]
+    for (title, sub, code, col), (lx, ty) in zip(blocks, coords):
+        add_rect(s10, lx, ty, Inches(5.9), Inches(2.72), WHITE, BORDER)
+        add_rect(s10, lx, ty, Inches(5.9), Inches(0.06), col, None, rounded=False)
+        add_text(s10, lx + Inches(0.22), ty + Inches(0.14), Inches(5.4), Inches(0.32), title, size=14, bold=True, color=col)
+        add_text(s10, lx + Inches(0.22), ty + Inches(0.45), Inches(5.4), Inches(0.28), sub, size=10.5, color=MUTED)
+        add_rect(s10, lx + Inches(0.22), ty + Inches(0.78), Inches(5.46), Inches(1.78), CODE_BG, None)
+        add_text(s10, lx + Inches(0.36), ty + Inches(0.9), Inches(5.2), Inches(1.55), code, size=10.5, color=CODE_FG, font="Consolas")
 
-    add_card(s10, Inches(0.55), Inches(4.3), Inches(5.9), Inches(2.75), "Collection Framework")
-    add_bullets(s10, Inches(0.78), Inches(4.88), Inches(5.45), Inches(2.05), [
-        "ArrayList<Transaksi>, ArrayList<TargetTabungan>, ArrayList<AsetInvestasi>.",
-        "LinkedHashMap<String, Double> untuk agregasi pengeluaran per kategori & komposisi portofolio.",
-        "Collections.unmodifiableList() untuk melindungi enkapsulasi daftar."
-    ], font_size=13)
-
-    add_card(s10, Inches(6.85), Inches(1.4), Inches(5.9), Inches(5.65), "Logika Pengambilan Keputusan & Simulasi")
-    add_bullets(s10, Inches(7.08), Inches(2.0), Inches(5.45), Inches(4.9), [
-        "PenasihatInvestasi mengevaluasi 3 faktor: rasio pengeluaran/pemasukan (>80% peringatan), kecukupan dana darurat (3x penghasilan), dan selisih alokasi aset terhadap target profil risiko (>12% menyarankan rebalancing).",
-        "SimulatorInvestasi menjalankan simulasi serentak pada 5 skenario pasar (Optimis +18%, Moderat +8%, Stabil +3%, Koreksi -12%, Krisis -28%) serta Custom %.",
-        "Mode Preview vs Terapkan: pengguna dapat membandingkan proyeksi sebelum mengubah nilai portofolio nyata."
-    ], font_size=14)
-
-    # ==================== SLIDE 11: UI SCREENSHOTS 1 ====================
+    # ==================== SLIDE 11: DEMO UI 1 ====================
     s11 = prs.slides.add_slide(blank)
-    set_slide_bg(s11, BG_LIGHT)
-    add_header(s11, "Tampilan Aplikasi — Dashboard, Transaksi & Tabungan", "Implementasi Java Swing GUI (Tab 1, Tab 2, dan Tab 3)", 11)
+    set_bg(s11, CANVAS)
+    add_top_strip(s11, "Tampilan Aplikasi Berjalan", "Dashboard, Transaksi & Target Tabungan", 11)
 
-    add_card(s11, Inches(0.45), Inches(1.35), Inches(6.15), Inches(5.75), "Tab 1: Dashboard KPI, Grafik & Rekomendasi")
-    add_image_fit(s11, "ui_01_dashboard.png", Inches(0.55), Inches(1.85), Inches(5.95), Inches(5.15))
+    add_rect(s11, Inches(0.55), Inches(1.38), Inches(7.35), Inches(5.72), WHITE, BORDER)
+    add_text(s11, Inches(0.75), Inches(1.48), Inches(6.9), Inches(0.3), "Halaman Dashboard — Kartu KPI, Donut Chart & Rekomendasi Keuangan", size=12, bold=True, color=DEEP_NAVY)
+    add_image_fit(s11, "ui_01_dashboard.png", Inches(0.65), Inches(1.82), Inches(7.15), Inches(5.18))
 
-    add_card(s11, Inches(6.8), Inches(1.35), Inches(6.05), Inches(2.78), "Tab 2: Pemasukan & Pengeluaran")
-    add_image_fit(s11, "ui_02_transaksi.png", Inches(6.9), Inches(1.8), Inches(5.85), Inches(2.25))
+    add_rect(s11, Inches(8.12), Inches(1.38), Inches(4.65), Inches(2.76), WHITE, BORDER)
+    add_text(s11, Inches(8.28), Inches(1.46), Inches(4.3), Inches(0.26), "Transaksi, Filter & Pencarian", size=11, bold=True, color=DEEP_NAVY)
+    add_image_fit(s11, "ui_02_transaksi.png", Inches(8.2), Inches(1.75), Inches(4.48), Inches(2.32))
 
-    add_card(s11, Inches(6.8), Inches(4.32), Inches(6.05), Inches(2.78), "Tab 3: Target Tabungan & Progress Bar")
-    add_image_fit(s11, "ui_03_tabungan.png", Inches(6.9), Inches(4.77), Inches(5.85), Inches(2.25))
+    add_rect(s11, Inches(8.12), Inches(4.34), Inches(4.65), Inches(2.76), WHITE, BORDER)
+    add_text(s11, Inches(8.28), Inches(4.42), Inches(4.3), Inches(0.26), "Target Tabungan & Progres", size=11, bold=True, color=DEEP_NAVY)
+    add_image_fit(s11, "ui_03_tabungan.png", Inches(8.2), Inches(4.71), Inches(4.48), Inches(2.32))
 
-    # ==================== SLIDE 12: UI SCREENSHOTS 2 ====================
+    # ==================== SLIDE 12: DEMO UI 2 ====================
     s12 = prs.slides.add_slide(blank)
-    set_slide_bg(s12, BG_LIGHT)
-    add_header(s12, "Tampilan Aplikasi — Portofolio & Simulator Investasi", "Implementasi Java Swing GUI (Tab 4 dan Tab 5)", 12)
+    set_bg(s12, CANVAS)
+    add_top_strip(s12, "Tampilan Aplikasi Berjalan", "Portofolio Investasi & Simulator Skenario Untung/Rugi", 12)
 
-    add_card(s12, Inches(0.45), Inches(1.35), Inches(6.1), Inches(5.75), "Tab 4: Portofolio Investasi & Pencairan")
-    add_image_fit(s12, "ui_04_portofolio.png", Inches(0.55), Inches(1.85), Inches(5.9), Inches(5.15))
+    add_rect(s12, Inches(0.55), Inches(1.38), Inches(5.98), Inches(4.85), WHITE, BORDER)
+    add_text(s12, Inches(0.75), Inches(1.48), Inches(5.6), Inches(0.3), "Manajemen Portofolio (Deposito, Reksa Dana, Saham)", size=12, bold=True, color=DEEP_NAVY)
+    add_image_fit(s12, "ui_04_portofolio.png", Inches(0.65), Inches(1.82), Inches(5.78), Inches(4.3))
 
-    add_card(s12, Inches(6.75), Inches(1.35), Inches(6.1), Inches(5.75), "Tab 5: Kuesioner Profil Risiko & Simulasi Untung/Rugi")
-    add_image_fit(s12, "ui_05_simulator.png", Inches(6.85), Inches(1.85), Inches(5.9), Inches(5.15))
+    add_rect(s12, Inches(6.78), Inches(1.38), Inches(5.98), Inches(4.85), WHITE, BORDER)
+    add_text(s12, Inches(6.98), Inches(1.48), Inches(5.6), Inches(0.3), "Kuesioner Profil Risiko & Simulasi Pasar", size=12, bold=True, color=DEEP_NAVY)
+    add_image_fit(s12, "ui_05_simulator.png", Inches(6.88), Inches(1.82), Inches(5.78), Inches(4.3))
 
-    # ==================== SLIDE 13: HASIL PENGUJIAN, PEMBAGIAN TUGAS & KESIMPULAN ====================
+    add_rect(s12, Inches(0.55), Inches(6.38), Inches(12.21), Inches(0.72), DEEP_NAVY, None)
+    add_text(s12, Inches(0.8), Inches(6.54), Inches(11.7), Inches(0.4),
+             "Hasil Simulasi Optimis (+18% / 12 bln):  Deposito +5,25% (Stabil)   |   Reksa Dana +15,30% (Moderat)   |   Saham BBCA +23,20% (Agresif)",
+             size=12.5, bold=True, color=WHITE, align=PP_ALIGN.CENTER)
+
+    # ==================== SLIDE 13: HASIL PENGUJIAN ====================
     s13 = prs.slides.add_slide(blank)
-    set_slide_bg(s13, BG_LIGHT)
-    add_header(s13, "Hasil Pengujian, Pembagian Tugas & Kesimpulan", "12/12 Skenario Pengujian Lulus | Siap Demo Aplikasi", 13)
+    set_bg(s13, CANVAS)
+    add_top_strip(s13, "Pengujian & Verifikasi", "Hasil Eksekusi 12 Skenario Pengujian Otomatis", 13)
 
-    add_card(s13, Inches(0.55), Inches(1.35), Inches(6.15), Inches(3.2), "Hasil Pengujian Otomatis (12 Skenario - 100% LULUS)", GREEN)
-    add_bullets(s13, Inches(0.75), Inches(1.88), Inches(5.75), Inches(2.55), [
-        "T01–T04: Transaksi pemasukan/pengeluaran & validasi exception (LULUS).",
-        "T05–T08: Target tabungan, beli aset, cairkan aset, & error ID (LULUS).",
-        "T09–T10: Simulasi polimorfik skenario OPTIMIS & KRISIS (LULUS).",
-        "T11–T12: Evaluasi profil risiko, rekomendasi, & persistensi DataStorage (LULUS)."
-    ], font_size=12.5)
+    # Kiri: Big Score Card
+    add_rect(s13, Inches(0.6), Inches(1.42), Inches(3.55), Inches(5.65), EMERALD, None)
+    add_text(s13, Inches(0.8), Inches(2.05), Inches(3.15), Inches(1.1), "12 / 12", size=54, bold=True, color=WHITE, align=PP_ALIGN.CENTER)
+    add_text(s13, Inches(0.8), Inches(3.2), Inches(3.15), Inches(0.45), "SKENARIO LULUS (100%)", size=15, bold=True, color=WHITE, align=PP_ALIGN.CENTER)
+    add_text(s13, Inches(0.85), Inches(3.9), Inches(3.05), Inches(2.6),
+             "Dieksekusi melalui kelas finsim.test.PengujianFinSim.\n\nSeluruh validasi aturan bisnis, custom exception, simulasi polimorfik untung/rugi, evaluasi profil risiko, dan persistensi berkas lokal berjalan tanpa kegagalan.",
+             size=12, color=RGBColor(236, 253, 245), align=PP_ALIGN.CENTER)
 
-    add_card(s13, Inches(0.55), Inches(4.75), Inches(6.15), Inches(2.35), "Kesimpulan")
-    add_bullets(s13, Inches(0.75), Inches(5.28), Inches(5.75), Inches(1.7), [
-        "FinSim menerapkan OOA, OOD, dan seluruh pilar OOP Java secara konsisten.",
-        "Logika simulasi polimorfik & penasihat keuangan berjalan akurat serta mudah digunakan."
-    ], font_size=13)
+    # Kanan: Tabel 4 kelompok pengujian
+    groups = [
+        ("T01 – T04  |  Transaksi & Exception", "Pemasukan valid, pengeluaran valid, penolakan nominal <= 0 (NominalTidakValidException), dan penolakan pengeluaran melebihi saldo (SaldoTidakCukupException)."),
+        ("T05 – T08  |  Tabungan & Portofolio", "Alokasi target tabungan hingga status TERCAPAI (100%), pembelian aset memotong saldo dengan Net Worth konsisten, pencairan aset, serta AsetTidakDitemukanException."),
+        ("T09 – T10  |  Simulasi Polimorfik", "Skenario OPTIMIS menghasilkan return Saham > Reksa Dana > Deposito; skenario KRISIS membuktikan Deposito tetap tumbuh positif sementara Saham terkoreksi."),
+        ("T11 – T12  |  Rekomendasi & Persistensi", "Kuesioner menghasilkan Konservatif/Moderat/Agresif dengan pemisahan konsumsi riil; simpan & muat DataStorage menjaga keutuhan Net Worth dan seluruh aset."),
+    ]
+    for i, (ghead, gdesc) in enumerate(groups):
+        gy = Inches(1.42 + i * 1.44)
+        add_rect(s13, Inches(4.42), gy, Inches(8.3), Inches(1.3), WHITE, BORDER)
+        add_text(s13, Inches(4.65), gy + Inches(0.14), Inches(6.6), Inches(0.32), ghead, size=13, bold=True, color=DEEP_NAVY)
+        pill = add_rect(s13, Inches(11.45), gy + Inches(0.14), Inches(1.05), Inches(0.3), RGBColor(220, 252, 231), None)
+        add_text(s13, Inches(11.45), gy + Inches(0.16), Inches(1.05), Inches(0.26), "LULUS", size=10, bold=True, color=EMERALD, align=PP_ALIGN.CENTER)
+        add_text(s13, Inches(4.65), gy + Inches(0.5), Inches(7.85), Inches(0.74), gdesc, size=11.5, color=MUTED)
 
-    add_card(s13, Inches(6.95), Inches(1.35), Inches(5.8), Inches(5.75), "Pembagian Tugas Anggota Kelompok")
-    task_bullets = [f"{m['nim']} ({m['nama']}): {m['peran']}" for m in cfg["anggota"]]
-    task_bullets.append(f"Source Code Repo: {cfg['repo_url']}")
-    add_bullets(s13, Inches(7.15), Inches(1.98), Inches(5.4), Inches(4.9), task_bullets, font_size=13.5)
+    # ==================== SLIDE 14: PEMBAGIAN TUGAS & KESIMPULAN ====================
+    s14 = prs.slides.add_slide(blank)
+    set_bg(s14, CANVAS)
+    add_top_strip(s14, "Penutup", "Pembagian Tugas Kelompok & Kesimpulan", 14)
+
+    role_colors = [DEEP_NAVY, BLUE, EMERALD]
+    for i, m in enumerate(cfg["anggota"]):
+        mx = Inches(0.6 + i * 4.15)
+        add_rect(s14, mx, Inches(1.45), Inches(3.88), Inches(2.95), WHITE, BORDER)
+        add_rect(s14, mx, Inches(1.45), Inches(3.88), Inches(0.1), role_colors[i], None, rounded=False)
+        add_text(s14, mx + Inches(0.22), Inches(1.7), Inches(3.44), Inches(0.3), f"NPM {m['nim']}", size=11.5, bold=True, color=role_colors[i])
+        add_text(s14, mx + Inches(0.22), Inches(2.02), Inches(3.44), Inches(0.45), m["nama"], size=15.5, bold=True, color=INK)
+        add_text(s14, mx + Inches(0.22), Inches(2.6), Inches(3.44), Inches(1.6), m["peran"], size=12, color=MUTED)
+
+    # Kesimpulan + Repo Footer
+    add_rect(s14, Inches(0.6), Inches(4.7), Inches(12.13), Inches(2.35), DEEP_NAVY, None)
+    add_text(s14, Inches(0.95), Inches(4.92), Inches(11.4), Inches(0.35), "KESIMPULAN", size=12, bold=True, color=EMERALD)
+    add_text(s14, Inches(0.95), Inches(5.3), Inches(11.4), Inches(0.9),
+             "Aplikasi FinSim berhasil menerapkan tahapan OOA, OOD, dan seluruh pilar OOP Java untuk membantu pengelolaan keuangan pribadi, evaluasi profil risiko, serta simulasi skenario untung dan rugi portofolio investasi.",
+             size=13.5, color=WHITE)
+    add_text(s14, Inches(0.95), Inches(6.35), Inches(11.4), Inches(0.4),
+             f"Repository Source Code:  {cfg['repo_url']}    |    Terima Kasih",
+             size=12, bold=True, color=RGBColor(147, 197, 253))
 
     prs.save(OUT_PPTX)
-    print(f"Generated PPTX: {OUT_PPTX} ({len(prs.slides)} slides)")
+    print(f"Generated redesigned PPTX: {OUT_PPTX} ({len(prs.slides)} slides)")
 
 
 if __name__ == "__main__":

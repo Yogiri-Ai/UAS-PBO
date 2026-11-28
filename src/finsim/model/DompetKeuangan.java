@@ -12,11 +12,14 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Mengelola saldo utama, daftar transaksi keuangan, dan target tabungan pengguna.
+ * Mengelola saldo utama, riwayat transaksi, dan target tabungan pengguna.
  */
 public class DompetKeuangan implements Serializable {
 
     private static final long serialVersionUID = 1L;
+
+    public static final String KATEGORI_ALOKASI_TABUNGAN = "Alokasi Tabungan";
+    public static final String KATEGORI_INVESTASI = "Investasi";
 
     private double saldoUtama;
     private final List<Transaksi> daftarTransaksi;
@@ -70,12 +73,12 @@ public class DompetKeuangan implements Serializable {
             throw new SaldoTidakCukupException(saldoUtama, nominal);
         }
         Pengeluaran catatAlokasi = new Pengeluaran(
-                "TX-TAB-" + System.nanoTime(),
+                "TX-TAB-" + (daftarTransaksi.size() + 1),
                 LocalDate.now(),
-                "Alokasi Tabungan",
+                KATEGORI_ALOKASI_TABUNGAN,
                 "Setor ke " + target.getNamaTarget(),
                 nominal,
-                "Internal Dompet",
+                "Dompet Utama",
                 true);
         tambahTransaksi(catatAlokasi);
         target.tambahDana(nominal);
@@ -95,6 +98,9 @@ public class DompetKeuangan implements Serializable {
         return total;
     }
 
+    /**
+     * Total seluruh arus keluar termasuk alokasi tabungan dan pembelian aset investasi.
+     */
     public double getTotalPengeluaran() {
         double total = 0;
         for (Transaksi t : daftarTransaksi) {
@@ -103,6 +109,24 @@ public class DompetKeuangan implements Serializable {
             }
         }
         return total;
+    }
+
+    /**
+     * Total pengeluaran konsumsi riil (tidak menghitung mutasi ke tabungan atau pembelian investasi).
+     */
+    public double getTotalPengeluaranKonsumsi() {
+        double total = 0;
+        for (Transaksi t : daftarTransaksi) {
+            if (t instanceof Pengeluaran && !isMutasiAset(t.getKategori())) {
+                total += t.getNominal();
+            }
+        }
+        return total;
+    }
+
+    private boolean isMutasiAset(String kategori) {
+        return KATEGORI_ALOKASI_TABUNGAN.equalsIgnoreCase(kategori)
+                || KATEGORI_INVESTASI.equalsIgnoreCase(kategori);
     }
 
     public double getTotalTabungan() {
@@ -116,7 +140,7 @@ public class DompetKeuangan implements Serializable {
     public Map<String, Double> getRingkasanPengeluaranPerKategori() {
         Map<String, Double> ringkasan = new LinkedHashMap<>();
         for (Transaksi t : daftarTransaksi) {
-            if (t instanceof Pengeluaran) {
+            if (t instanceof Pengeluaran && !isMutasiAset(t.getKategori())) {
                 ringkasan.merge(t.getKategori(), t.getNominal(), Double::sum);
             }
         }

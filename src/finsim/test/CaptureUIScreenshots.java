@@ -9,12 +9,11 @@ import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import javax.imageio.ImageIO;
-import javax.swing.JTabbedPane;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
 /**
- * Utility untuk merender tangkapan layar seluruh tab aplikasi Swing FinSim ke file PNG.
+ * Utility untuk merender tangkapan layar seluruh halaman aplikasi Swing FinSim ke file PNG.
  */
 public class CaptureUIScreenshots {
 
@@ -36,7 +35,7 @@ public class CaptureUIScreenshots {
         try {
             SwingUtilities.invokeAndWait(() -> {
                 FinSimFrame frame = new FinSimFrame(pengguna, storage);
-                frame.setSize(1220, 780);
+                frame.setSize(1280, 800);
                 frame.setLocation(-2000, -2000);
                 frame.setVisible(true);
                 frame.validate();
@@ -52,12 +51,10 @@ public class CaptureUIScreenshots {
             };
 
             FinSimFrame frame = holder[0];
-            JTabbedPane tabs = frame.getTabbedPane();
-
             for (int i = 0; i < filenames.length; i++) {
                 final int idx = i;
                 SwingUtilities.invokeAndWait(() -> {
-                    tabs.setSelectedIndex(idx);
+                    frame.selectPage(idx);
                     if (idx == 4) {
                         frame.prosesSimulasi();
                     }

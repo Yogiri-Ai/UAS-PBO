@@ -223,6 +223,8 @@ public class PengujianFinSim {
                 "Skor tinggi harus menghasilkan AGRESIF");
 
         Pengguna p = DataStorage.buatDataContohDefault();
+        assertTrue(p.getDompet().getTotalPengeluaranKonsumsi() < p.getDompet().getTotalPengeluaran(),
+                "Pengeluaran konsumsi riil harus dipisahkan dari mutasi tabungan/investasi");
         List<String> rek = penasihat.buatRekomendasi(p);
         assertTrue(rek.size() >= 3, "Penasihat harus menghasilkan minimal 3 poin rekomendasi");
     }

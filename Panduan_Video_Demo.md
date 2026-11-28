@@ -24,23 +24,23 @@ Sesuai ketentuan `Soal UAS PBO (2026).pdf`, video berdurasi **maksimal 5 menit**
   > - **Collection & Exception Handling:** Menggunakan `ArrayList`, `LinkedHashMap`, serta custom exception seperti `SaldoTidakCukupException` dan `NominalTidakValidException`."
 
 ## 2:25 – 4:30 | 4. Demonstrasi Fungsionalitas Aplikasi (Live App)
-Jalankan `run_app.bat` lalu tunjukkan secara urut:
-1. **Tab 1 (Dashboard):** Tunjukkan 4 kartu KPI, grafik alokasi portofolio aktual vs target ideal, dan panel **Rekomendasi Penasihat Keuangan**.
-2. **Tab 2 (Pemasukan & Pengeluaran):**
-   - Tambah 1 Pemasukan (misal Bonus Rp 1.000.000) -> saldo bertambah.
-   - Uji validasi gagal: input pengeluaran melebihi saldo -> muncul pop-up `SaldoTidakCukupException`!
-3. **Tab 3 (Target Tabungan):**
+Jalankan `run_app.bat` lalu tunjukkan secara urut melalui menu sidebar di sebelah kiri:
+1. **Dashboard:** Tunjukkan 4 kartu KPI, grafik donut komposisi portofolio & arus kas (pemasukan vs konsumsi riil vs tabungan/investasi), serta kartu berwarna **Analisis & Rekomendasi Keuangan**.
+2. **Transaksi:**
+   - Tambah 1 Pemasukan (misal Bonus Rp 1.000.000) -> saldo bertambah & tampil di tabel (tunjukkan juga fitur Filter dan Cari).
+   - Uji validasi gagal: input pengeluaran melebihi saldo -> muncul pop-up peringatan `SaldoTidakCukupException`.
+3. **Target Tabungan:**
    - Alokasikan dana Rp 500.000 ke salah satu target -> progress bar bergerak naik.
-4. **Tab 4 (Portofolio Investasi):**
+4. **Portofolio:**
    - Tunjukkan 3 jenis aset (`Deposito`, `ReksaDana`, `Saham`), coba beli atau cairkan aset.
-5. **Tab 5 (Simulator & Profil Risiko):**
-   - Jalankan kuesioner profil risiko (misal pilih agresif) -> lihat rekomendasi di Dashboard berubah.
-   - Pilih skenario **Optimis (+18%)** -> klik *Jalankan Simulasi* -> tunjukkan Saham naik paling tinggi, Deposito stabil.
-   - Ganti ke skenario **Krisis (-28%)** -> klik *Jalankan Simulasi* -> tunjukkan **Polimorfisme**: Deposito tetap positif (+5%), Reksa Dana turun moderat, Saham turun tajam!
-   - Klik **Simpan Data** -> tunjukkan file tersimpan di `data/finsim_data.dat` & `data/ringkasan_keuangan.csv`.
+5. **Simulator & Risiko:**
+   - Jalankan kuesioner profil risiko (misal pilih agresif) -> lihat rekomendasi di Dashboard otomatis menyesuaikan.
+   - Pilih skenario **Optimis (+18%)** -> klik *Jalankan Simulasi* -> tunjukkan Saham naik paling tinggi (+23,20%), Reksa Dana moderat (+15,30%), Deposito stabil (+5,25%).
+   - Ganti ke skenario **Krisis (-28%)** -> klik *Jalankan Simulasi* -> tunjukkan **Polimorfisme**: Deposito tetap positif, Reksa Dana turun moderat, Saham turun tajam.
+   - Klik **Simpan** di bagian bawah sidebar -> tunjukkan file tersimpan di `data/finsim_data.dat` & `data/ringkasan_keuangan.csv`.
 
 ## 4:30 – 5:00 | 5. Pengujian & Kesimpulan
-- **Tampilan layar:** Output terminal `PengujianFinSim` (12/12 PASS) & Slide 14 (Kesimpulan).
+- **Tampilan layar:** Output terminal `PengujianFinSim` (12/12 PASS) & Slide 13–14 (`02_Slide_Presentasi.pptx`).
 - **Narasi singkat:**
   > "Seluruh 12 skenario pengujian otomatis lulus 100%, mencakup validasi transaksi, exception handling, simulasi polimorfik, rekomendasi, dan persistensi file. Kesimpulannya, FinSim membuktikan penerapan paradigma PBO yang modular untuk mengelola keuangan pribadi dan simulasi investasi. Terima kasih."
 

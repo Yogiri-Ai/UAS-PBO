@@ -124,42 +124,49 @@ public class DataStorage {
     }
 
     /**
-     * Membuat data contoh realistis untuk pertama kali aplikasi dijalankan atau saat reset demo.
+     * Membuat data contoh awal yang realistis untuk demonstrasi aplikasi.
      */
     public static Pengguna buatDataContohDefault() throws KeuanganException {
-        Pengguna pengguna = new Pengguna("Mahasiswa Kelas G", 20, 4_500_000, ProfilRisiko.MODERAT);
+        Pengguna pengguna = new Pengguna("Fakhri Dinal", 20, 4_500_000, ProfilRisiko.MODERAT);
 
         pengguna.getDompet().tambahTransaksi(new Pemasukan(
-                "TX-001", LocalDate.now().minusDays(15), "Gaji / Uang Saku",
-                "Penghasilan Bulanan", 7_500_000, "Transfer Bank"));
+                "TX-001", LocalDate.now().minusDays(18), "Gaji / Uang Saku",
+                "Asisten Lab & Kiriman Bulanan", 6_500_000, "Transfer Bank"));
         pengguna.getDompet().tambahTransaksi(new Pemasukan(
-                "TX-002", LocalDate.now().minusDays(10), "Freelance",
-                "Proyek Aplikasi Desktop", 3_000_000, "Klien Kampus"));
+                "TX-002", LocalDate.now().minusDays(12), "Freelance",
+                "Jasa Pembuatan Aplikasi Kasir", 4_000_000, "Klien Lokal"));
+        pengguna.getDompet().tambahTransaksi(new Pemasukan(
+                "TX-003", LocalDate.now().minusDays(6), "Bonus",
+                "Insentif Proyek Kampus", 2_000_000, "Transfer Bank"));
+
         pengguna.getDompet().tambahTransaksi(new Pengeluaran(
-                "TX-003", LocalDate.now().minusDays(8), "Makan & Kebutuhan",
-                "Belanja Bulanan & Kos", 1_650_000, "QRIS", true));
+                "TX-004", LocalDate.now().minusDays(14), "Kost & Makan",
+                "Bayar Kost dan Kebutuhan Makan", 1_850_000, "QRIS", true));
         pengguna.getDompet().tambahTransaksi(new Pengeluaran(
-                "TX-004", LocalDate.now().minusDays(4), "Transportasi & Internet",
-                "Kuota & Bensin", 450_000, "E-Wallet", true));
+                "TX-005", LocalDate.now().minusDays(8), "Transportasi & Kuota",
+                "Bensin Motor & Paket Internet", 450_000, "E-Wallet", true));
+        pengguna.getDompet().tambahTransaksi(new Pengeluaran(
+                "TX-006", LocalDate.now().minusDays(3), "Hiburan",
+                "Kopi & Nonton Akhir Pekan", 300_000, "E-Wallet", false));
 
         TargetTabungan danaDarurat = new TargetTabungan(
-                "TG-001", "Dana Darurat 6 Bulan", 10_000_000, LocalDate.now().plusMonths(8));
+                "TG-001", "Dana Darurat", 9_000_000, LocalDate.now().plusMonths(8));
         TargetTabungan laptopBaru = new TargetTabungan(
-                "TG-002", "Upgrade Laptop Kuliah", 8_000_000, LocalDate.now().plusMonths(5));
+                "TG-002", "Upgrade Laptop Skripsi", 7_500_000, LocalDate.now().plusMonths(5));
         pengguna.getDompet().tambahTargetTabungan(danaDarurat);
         pengguna.getDompet().tambahTargetTabungan(laptopBaru);
-        pengguna.getDompet().alokasiKeTabungan("TG-001", 2_000_000);
-        pengguna.getDompet().alokasiKeTabungan("TG-002", 1_000_000);
+        pengguna.getDompet().alokasiKeTabungan("TG-001", 2_500_000);
+        pengguna.getDompet().alokasiKeTabungan("TG-002", 1_400_000);
 
         pengguna.beliAsetInvestasi(new Deposito(
-                "AS-001", "Deposito Berjangka Bank Mandiri", 2_000_000,
-                LocalDate.now().minusDays(3), 0.055, 12));
+                "AS-001", "Deposito Bank Mandiri 6 Bln", 1_800_000,
+                LocalDate.now().minusDays(4), 0.0525, 6));
         pengguna.beliAsetInvestasi(new ReksaDana(
-                "AS-002", "Reksa Dana Pendapatan Tetap Stabil", 1_500_000,
-                LocalDate.now().minusDays(2), "Pendapatan Tetap", 0.085));
+                "AS-002", "Sucorinvest Stable Fund", 1_700_000,
+                LocalDate.now().minusDays(3), "Pendapatan Tetap", 0.082));
         pengguna.beliAsetInvestasi(new Saham(
-                "AS-003", "Saham Blue Chip BBCA", 1_500_000,
-                LocalDate.now().minusDays(1), "BBCA", 1.25));
+                "AS-003", "Bank Central Asia Tbk", 1_500_000,
+                LocalDate.now().minusDays(2), "BBCA", 1.15));
 
         return pengguna;
     }

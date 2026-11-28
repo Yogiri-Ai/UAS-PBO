@@ -51,10 +51,10 @@ public class Pengguna implements Serializable {
             throw new NominalTidakValidException("Aset investasi tidak boleh null.");
         }
         Pengeluaran catatBeli = new Pengeluaran(
-                "TX-INV-" + System.nanoTime(),
+                "TX-INV-" + (dompet.getDaftarTransaksi().size() + 1),
                 LocalDate.now(),
-                "Investasi",
-                "Beli " + aset.getJenisAset() + ": " + aset.getNamaAset(),
+                DompetKeuangan.KATEGORI_INVESTASI,
+                "Beli " + aset.getJenisAset() + " - " + aset.getNamaAset(),
                 aset.getModalAwal(),
                 "Dompet Utama",
                 false);
