@@ -1,0 +1,54 @@
+@startuml
+skinparam dpi 180
+skinparam shadowing false
+skinparam roundcorner 8
+
+title Sequence Diagram 2 - Membeli Aset Investasi & Memperbarui Portofolio
+
+actor Pengguna as User
+boundary "FinSimFrame\n(UI)" as UI
+entity "DompetKeuangan" as Wallet
+entity "AsetInvestasi\n(Deposito/ReksaDana/Saham)" as Aset
+entity "PortofolioInvestasi" as Portofolio
+entity "Pengeluaran" as TxKeluar
+control "DataStorage" as Storage
+
+User -> UI : Pilih jenis aset, nama aset, modal, parameter aset
+activate UI
+
+UI -> Wallet : getSaldoUtama()
+activate Wallet
+Wallet --> UI : saldoUtama
+deactivate Wallet
+
+alt modal <= 0
+    UI --> User : Tampilkan error NominalTidakValidException
+else modal > saldoUtama
+    UI --> User : Tampilkan error SaldoTidakCukupException
+else Saldo Mencukupi
+    UI -> Aset ** : new Deposito / ReksaDana / Saham(...)
+    UI -> TxKeluar ** : new Pengeluaran("Investasi", namaAset, modal)
+    
+    UI -> Wallet : tambahTransaksi(txKeluar)
+    activate Wallet
+    Wallet -> Wallet : kurangi saldoUtama & catat transaksi
+    Wallet --> UI : saldo terpotong
+    deactivate Wallet
+
+    UI -> Portofolio : tambahAset(aset)
+    activate Portofolio
+    Portofolio -> Portofolio : daftarAset.add(aset)
+    Portofolio --> UI : aset ditambahkan
+    deactivate Portofolio
+
+    UI -> Storage : simpanPengguna(pengguna)
+    activate Storage
+    Storage --> UI : tersimpan
+    deactivate Storage
+
+    UI -> UI : refreshPortofolioDanDashboard()
+    UI --> User : Tampilkan aset baru di tabel portofolio & saldo terbaru
+end
+
+deactivate UI
+@enduml

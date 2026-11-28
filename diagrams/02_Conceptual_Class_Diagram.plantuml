@@ -1,0 +1,113 @@
+@startuml
+skinparam dpi 180
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam classAttributeIconSize 0
+skinparam nodesep 45
+skinparam ranksep 50
+skinparam class {
+    BackgroundColor #F8FAFC
+    BorderColor #1E40AF
+    HeaderBackgroundColor #DBEAFE
+    ArrowColor #334155
+}
+
+title Conceptual Class Diagram (OOA) - FinSim (D16)
+
+class Pengguna {
+    nama
+    usia
+    penghasilanBulanan
+    profilRisiko
+}
+
+class DompetKeuangan {
+    saldoUtama
+    totalPemasukan
+    totalPengeluaran
+}
+
+class Transaksi {
+    idTransaksi
+    tanggal
+    kategori
+    deskripsi
+    nominal
+}
+
+class Pemasukan {
+    sumberDana
+}
+
+class Pengeluaran {
+    metodePembayaran
+    kebutuhanPokok
+}
+
+class TargetTabungan {
+    idTarget
+    namaTarget
+    targetNominal
+    danaTerkumpul
+    tenggatWaktu
+}
+
+class PortofolioInvestasi {
+    totalModal
+    totalNilaiSekarang
+}
+
+class AsetInvestasi {
+    idAset
+    namaAset
+    modalAwal
+    nilaiSekarang
+    tanggalBeli
+}
+
+class Deposito {
+    bungaTahunan
+    tenorBulan
+}
+
+class ReksaDana {
+    jenisReksaDana
+    returnDasar
+}
+
+class Saham {
+    kodeTicker
+    koefisienBeta
+}
+
+class PenasihatInvestasi {
+    skorRisiko
+    pesanRekomendasi
+}
+
+class SimulatorInvestasi {
+    skenarioPasar
+    durasiBulan
+    persentasePerubahan
+}
+
+' Relasi Konseptual
+Pengguna "1" *-- "1" DompetKeuangan : memiliki
+Pengguna "1" *-- "1" PortofolioInvestasi : memiliki
+Pengguna "1" ..> "1" PenasihatInvestasi : berkonsultasi
+
+DompetKeuangan "1" *-- "0..*" Transaksi : mencatat
+DompetKeuangan "1" o-- "0..*" TargetTabungan : mengelola
+
+Transaksi <|-- Pemasukan
+Transaksi <|-- Pengeluaran
+
+PortofolioInvestasi "1" o-- "0..*" AsetInvestasi : menampung
+AsetInvestasi <|-- Deposito
+AsetInvestasi <|-- ReksaDana
+AsetInvestasi <|-- Saham
+
+SimulatorInvestasi "1" ..> "1" PortofolioInvestasi : mensimulasikan
+PenasihatInvestasi "1" ..> "1" PortofolioInvestasi : mengevaluasi
+
+@enduml

@@ -1,0 +1,58 @@
+@startuml
+skinparam dpi 180
+skinparam shadowing false
+skinparam roundcorner 8
+
+title Sequence Diagram 3 - Simulasi Perubahan Nilai Investasi (Untung / Rugi)
+
+actor Pengguna as User
+boundary "FinSimFrame\n(UI)" as UI
+control "SimulatorInvestasi" as Sim
+entity "PortofolioInvestasi" as Portofolio
+entity "AsetInvestasi\n(Polimorfik)" as Aset
+entity "HasilProyeksiAset" as Hasil
+control "DataStorage" as Storage
+
+User -> UI : Pilih skenario pasar (Optimis/Stabil/Rugi/Custom) & durasi bulan
+activate UI
+
+UI -> Sim : jalankanSimulasi(portofolio, skenario, bulan, terapkan)
+activate Sim
+
+Sim -> Portofolio : getDaftarAset()
+activate Portofolio
+Portofolio --> Sim : List<AsetInvestasi>
+deactivate Portofolio
+
+loop Untuk setiap aset dalam daftarAset
+    Sim -> Aset : simulasiPerubahanNilai(skenario, bulan)
+    activate Aset
+    note right of Aset
+        Polimorfisme: Deposito, ReksaDana,
+        dan Saham menghitung proyeksi
+        dengan rumus risiko berbeda
+    end note
+    Aset -> Hasil ** : new HasilProyeksiAset(aset, nilaiAwal, nilaiProyeksi, selisih, persen)
+    Aset --> Sim : hasilProyeksi
+    deactivate Aset
+
+    opt terapkan == true
+        Sim -> Aset : terapkanNilaiBaru(hasilProyeksi.getNilaiProyeksi())
+    end
+end
+
+Sim --> UI : List<HasilProyeksiAset>
+deactivate Sim
+
+opt terapkan == true
+    UI -> Storage : simpanPengguna(pengguna)
+    activate Storage
+    Storage --> UI : data terbaru tersimpan
+    deactivate Storage
+end
+
+UI -> UI : tampilkanTabelDanGrafikSimulasi(hasilList)
+UI --> User : Tampilkan perbandingan nilai sebelum vs sesudah & untung/rugi
+
+deactivate UI
+@enduml

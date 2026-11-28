@@ -1,0 +1,49 @@
+@startuml
+skinparam dpi 180
+skinparam shadowing false
+skinparam roundcorner 10
+
+title Activity Diagram 1 - Pencatatan Transaksi Keuangan & Alokasi Target Tabungan
+
+|Pengguna|
+start
+:Membuka menu Transaksi / Target Tabungan;
+:Memilih aksi\n(Pemasukan / Pengeluaran / Alokasi Tabungan);
+:Mengisi nominal, kategori/target, dan deskripsi;
+
+|Sistem FinSim|
+:Validasi format dan nilai nominal;
+if (Nominal > 0?) then (Tidak)
+    :Melempar NominalTidakValidException\ndan menampilkan peringatan;
+    stop
+else (Ya)
+    if (Aksi adalah Pemasukan?) then (Ya)
+        :Membuat objek Pemasukan;
+        :Menambah saldoUtama;
+        :Menambahkan ke daftarTransaksi;
+    else (Pengeluaran / Alokasi)
+        if (SaldoUtama >= Nominal?) then (Tidak)
+            :Melempar SaldoTidakCukupException\ndan menampilkan peringatan;
+            stop
+        else (Ya)
+            :Mengurangi saldoUtama;
+            if (Alokasi ke Target Tabungan?) then (Ya)
+                :Menambah danaTerkumpul pada TargetTabungan;
+                :Mencatat transaksi pengeluaran alokasi;
+                if (danaTerkumpul >= targetNominal?) then (Ya)
+                    :Menandai status target TERCAPAI;
+                endif
+            else (Pengeluaran Biasa)
+                :Membuat objek Pengeluaran;
+                :Menambahkan ke daftarTransaksi;
+            endif
+        endif
+    endif
+    :Menyimpan perubahan ke DataStorage;
+    :Memperbarui Dashboard & Kekayaan Bersih;
+endif
+
+|Pengguna|
+:Melihat saldo dan progres tabungan terbaru;
+stop
+@enduml

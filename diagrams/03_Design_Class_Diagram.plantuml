@@ -1,0 +1,212 @@
+@startuml
+skinparam dpi 130
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam classAttributeIconSize 0
+skinparam nodesep 18
+skinparam ranksep 30
+skinparam packageStyle rectangle
+skinparam class {
+    BackgroundColor #F8FAFC
+    BorderColor #1E3A8A
+    HeaderBackgroundColor #EFF6FF
+    ArrowColor #334155
+}
+
+title Design Class Diagram (OOD) - FinSim (D16)
+
+package "finsim.service & storage & exception" {
+    class PenasihatInvestasi {
+        + evaluasiProfilRisiko(h, t, j : int) : ProfilRisiko
+        + buatRekomendasi(p : Pengguna) : List<String>
+    }
+
+    class SimulatorInvestasi {
+        + jalankanSimulasi(p : PortofolioInvestasi, s : SkenarioPasar, b : int, apply : boolean) : List<HasilProyeksiAset>
+        + jalankanSimulasiCustom(p : PortofolioInvestasi, pct : double, b : int, apply : boolean) : List<HasilProyeksiAset>
+    }
+
+    class DataStorage {
+        - filePath : Path
+        + simpanPengguna(p : Pengguna) : void
+        + muatPengguna() : Pengguna
+        + eksporRingkasanCsv(p : Pengguna) : void
+    }
+
+    class KeuanganException
+    class NominalTidakValidException
+    class SaldoTidakCukupException
+    class AsetTidakDitemukanException
+}
+
+package "finsim.model (Keuangan & Tabungan)" {
+    enum ProfilRisiko {
+        KONSERVATIF
+        MODERAT
+        AGRESIF
+        --
+        - deskripsi : String
+        - porsiDeposito : double
+        - porsiReksaDana : double
+        - porsiSaham : double
+        + getPorsiDeposito() : double
+        + getPorsiReksaDana() : double
+        + getPorsiSaham() : double
+    }
+
+    class Pengguna {
+        - nama : String
+        - usia : int
+        - penghasilanBulanan : double
+        - profilRisiko : ProfilRisiko
+        - dompet : DompetKeuangan
+        - portofolio : PortofolioInvestasi
+        + beliAsetInvestasi(a : AsetInvestasi) : void
+        + jualAsetInvestasi(id : String) : double
+        + getTotalKekayaanBersih() : double
+    }
+
+    class DompetKeuangan {
+        - saldoUtama : double
+        - daftarTransaksi : List<Transaksi>
+        - daftarTabungan : List<TargetTabungan>
+        + tambahTransaksi(t : Transaksi) : void
+        + tambahTargetTabungan(t : TargetTabungan) : void
+        + alokasiKeTabungan(id : String, nom : double) : void
+        + getTotalPemasukan() : double
+        + getTotalPengeluaran() : double
+        + getTotalTabungan() : double
+    }
+
+    abstract class Transaksi {
+        # idTransaksi : String
+        # tanggal : LocalDate
+        # kategori : String
+        # deskripsi : String
+        # nominal : double
+        + {abstract} getJenis() : String
+        + {abstract} hitungDampakSaldo() : double
+    }
+
+    class Pemasukan {
+        - sumberDana : String
+        + getJenis() : String
+        + hitungDampakSaldo() : double
+    }
+
+    class Pengeluaran {
+        - metodePembayaran : String
+        - kebutuhanPokok : boolean
+        + getJenis() : String
+        + hitungDampakSaldo() : double
+    }
+
+    class TargetTabungan {
+        - idTarget : String
+        - namaTarget : String
+        - targetNominal : double
+        - danaTerkumpul : double
+        - tenggatWaktu : LocalDate
+        + tambahDana(jml : double) : void
+        + getPersentaseTercapai() : double
+        + isTercapai() : boolean
+    }
+}
+
+package "finsim.model (Investasi Polimorfik)" {
+    enum SkenarioPasar {
+        OPTIMIS
+        MODERAT_NAIK
+        STABIL
+        KOREKSI
+        KRISIS
+        --
+        - label : String
+        - persentaseTahunan : double
+    }
+
+    interface Simulatable <<interface>> {
+        + simulasiPerubahanNilai(s : SkenarioPasar, b : int) : HasilProyeksiAset
+        + simulasiCustom(pct : double, b : int) : HasilProyeksiAset
+    }
+
+    class PortofolioInvestasi {
+        - daftarAset : List<AsetInvestasi>
+        + tambahAset(a : AsetInvestasi) : void
+        + cariAset(id : String) : AsetInvestasi
+        + cairkanAset(id : String) : double
+        + getTotalModal() : double
+        + getTotalNilaiSekarang() : double
+        + getKomposisiPerJenis() : Map<String, Double>
+    }
+
+    abstract class AsetInvestasi {
+        # idAset : String
+        # namaAset : String
+        # modalAwal : double
+        # nilaiSekarang : double
+        # tanggalBeli : LocalDate
+        + {abstract} getJenisAset() : String
+        + {abstract} getTingkatRisiko() : String
+        # {abstract} hitungRasioReturn(p : double, b : int) : double
+        + terapkanNilaiBaru(val : double) : void
+    }
+
+    class Deposito {
+        - bungaTahunan : double
+        - tenorBulan : int
+        + getJenisAset() : String
+        + getTingkatRisiko() : String
+        # hitungRasioReturn(p : double, b : int) : double
+    }
+
+    class ReksaDana {
+        - jenisReksaDana : String
+        - returnDasarTahunan : double
+        - expenseRatio : double
+        + getJenisAset() : String
+        + getTingkatRisiko() : String
+        # hitungRasioReturn(p : double, b : int) : double
+    }
+
+    class Saham {
+        - kodeTicker : String
+        - koefisienBeta : double
+        - dividenYieldTahunan : double
+        + getJenisAset() : String
+        + getTingkatRisiko() : String
+        # hitungRasioReturn(p : double, b : int) : double
+    }
+}
+
+KeuanganException <|-- NominalTidakValidException
+KeuanganException <|-- SaldoTidakCukupException
+KeuanganException <|-- AsetTidakDitemukanException
+
+Pengguna "1" *-- "1" DompetKeuangan
+Pengguna "1" *-- "1" PortofolioInvestasi
+Pengguna "1" --> "1" ProfilRisiko
+
+DompetKeuangan "1" *-- "0..*" Transaksi
+DompetKeuangan "1" o-- "0..*" TargetTabungan
+Transaksi <|-- Pemasukan
+Transaksi <|-- Pengeluaran
+
+PortofolioInvestasi "1" o-- "0..*" AsetInvestasi
+Simulatable <|.. AsetInvestasi
+AsetInvestasi <|-- Deposito
+AsetInvestasi <|-- ReksaDana
+AsetInvestasi <|-- Saham
+
+SimulatorInvestasi ..> PortofolioInvestasi : uses
+SimulatorInvestasi ..> SkenarioPasar : uses
+PenasihatInvestasi ..> Pengguna : analyzes
+DataStorage ..> Pengguna : persists
+
+' Susun 3 tier vertikal agar lebar tetap kompak
+SaldoTidakCukupException -[hidden]down- Pengguna
+PenasihatInvestasi -[hidden]down- DompetKeuangan
+Pemasukan -[hidden]down- PortofolioInvestasi
+TargetTabungan -[hidden]down- Simulatable
+
+@enduml

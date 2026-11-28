@@ -1,0 +1,25 @@
+# Compiled Java classes & build outputs
+out/
+*.class
+*.jar
+sources.txt
+
+# Runtime generated local data
+data/*.dat
+data/*.csv
+
+# Archives & local submission artifacts
+*.rar
+*.zip
+01_Laporan_Project.pdf
+02_Slide_Presentasi.pptx
+03_Link_Video.txt
+Soal UAS PBO (2026).pdf
+
+# OS / IDE files
+.DS_Store
+Thumbs.db
+*.iml
+.idea/
+.vscode/
+__pycache__/

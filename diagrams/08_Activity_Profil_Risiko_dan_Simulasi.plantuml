@@ -1,0 +1,44 @@
+@startuml
+skinparam dpi 180
+skinparam shadowing false
+skinparam roundcorner 10
+
+title Activity Diagram 2 - Penentuan Profil Risiko, Rekomendasi & Simulasi Investasi
+
+|Pengguna|
+start
+:Mengisi kuesioner profil risiko\n(horison waktu, toleransi risiko, tujuan);
+
+|Sistem FinSim|
+:Menghitung skor profil risiko;
+:Menetapkan ProfilRisiko\n(Konservatif / Moderat / Agresif);
+:Mengevaluasi komposisi portofolio saat ini\ndan rasio dana darurat;
+:Menghasilkan rekomendasi alokasi aset;
+
+|Pengguna|
+:Membaca rekomendasi investasi;
+:Memilih skenario simulasi pasar\n(Optimis / Stabil / Koreksi / Krisis / Custom);
+:Menentukan durasi simulasi (bulan)\ndan opsi terapkan ke portofolio;
+
+|Sistem FinSim|
+if (Portofolio memiliki aset?) then (Tidak)
+    |Pengguna|
+    :Menerima informasi belum ada aset investasi;
+    stop
+else (Ya)
+    |Sistem FinSim|
+    :Iterasi seluruh aset dalam PortofolioInvestasi;
+    :Menghitung proyeksi nilai baru secara polimorfik\n(Deposito, ReksaDana, Saham);
+    :Menghitung total proyeksi untung/rugi (Rp & %);
+    if (Terapkan ke portofolio?) then (Ya)
+        :Memperbarui nilaiSekarang setiap aset;
+        :Menyimpan perubahan ke DataStorage;
+    else (Tidak - Hanya Simulasi)
+        :Menampilkan hasil proyeksi tanpa mengubah data;
+    endif
+endif
+
+|Pengguna|
+:Melihat hasil simulasi untung/rugi dan grafik perbandingan;
+stop
+@enduml

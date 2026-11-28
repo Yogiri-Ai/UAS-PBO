@@ -1,0 +1,58 @@
+@startuml
+skinparam dpi 180
+skinparam shadowing false
+skinparam roundcorner 8
+
+title Sequence Diagram 1 - Mencatat Transaksi Keuangan & Validasi Saldo
+
+actor Pengguna as User
+boundary "FinSimFrame\n(UI)" as UI
+entity "Pengguna\n(Model)" as UserModel
+entity "DompetKeuangan" as Wallet
+entity "Transaksi" as Tx
+control "DataStorage" as Storage
+
+User -> UI : Input jenis, kategori, deskripsi, nominal
+activate UI
+
+UI -> UI : Validasi format input angka
+alt Pengeluaran
+    UI -> Tx : new Pengeluaran(id, tgl, kategori, deskripsi, nominal, metode, pokok)
+else Pemasukan
+    UI -> Tx : new Pemasukan(id, tgl, kategori, deskripsi, nominal, sumber)
+end
+
+UI -> UserModel : getDompet().tambahTransaksi(tx)
+activate UserModel
+UserModel -> Wallet : tambahTransaksi(tx)
+activate Wallet
+
+alt nominal <= 0
+    Wallet --> UI : throw NominalTidakValidException
+    UI --> User : Tampilkan error nominal tidak valid
+else saldoUtama < nominal
+    Wallet --> UI : throw SaldoTidakCukupException
+    UI --> User : Tampilkan error saldo tidak mencukupi
+else Data Valid
+    Wallet -> Tx : hitungDampakSaldo()
+    activate Tx
+    Tx --> Wallet : dampak (+nominal / -nominal)
+    deactivate Tx
+    Wallet -> Wallet : saldoUtama += dampak
+    Wallet -> Wallet : daftarTransaksi.add(tx)
+    Wallet --> UserModel : transaksi berhasil ditambahkan
+    deactivate Wallet
+    UserModel --> UI : update sukses
+    deactivate UserModel
+
+    UI -> Storage : simpanPengguna(pengguna)
+    activate Storage
+    Storage --> UI : data tersimpan
+    deactivate Storage
+
+    UI -> UI : refreshSemuaTampilan()
+    UI --> User : Tampilkan notifikasi sukses & saldo terbaru
+end
+
+deactivate UI
+@enduml

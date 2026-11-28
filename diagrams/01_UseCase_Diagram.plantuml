@@ -1,0 +1,57 @@
+@startuml
+left to right direction
+skinparam dpi 180
+skinparam shadowing false
+skinparam actorStyle awesome
+skinparam roundcorner 12
+skinparam nodesep 22
+skinparam ranksep 55
+skinparam usecase {
+    BackgroundColor #F8FAFC
+    BorderColor #2563EB
+    ArrowColor #334155
+    FontColor #0F172A
+}
+
+title Use Case Diagram - FinSim (Personal Finance and Investment Simulator)
+
+actor "Pengguna" as User
+
+rectangle "Sistem FinSim (D16 - Personal Finance & Investment Simulator)" {
+    usecase "Mengatur Profil &\nProfil Risiko" as UC_Profil
+    usecase "Melihat Rekomendasi\nInvestasi" as UC_Rekomendasi
+    usecase "Mencatat Pemasukan\n& Pengeluaran" as UC_Transaksi
+    usecase "Mengelola Target\nTabungan" as UC_Tabungan
+    usecase "Membeli Aset\nInvestasi" as UC_BeliAset
+    usecase "Validasi Saldo &\nNominal" as UC_Validasi
+    usecase "Mencairkan Aset\nInvestasi" as UC_JualAset
+    usecase "Menjalankan Simulasi\nUntung/Rugi Investasi" as UC_Simulasi
+    usecase "Menghitung Proyeksi\nNilai Aset" as UC_HitungProyeksi
+    usecase "Melihat Dashboard &\nRiwayat Keuangan" as UC_Dashboard
+    usecase "Menyimpan & Memuat\nData Keuangan" as UC_SimpanMuat
+}
+
+actor "Penyimpanan Lokal\n(File System)" as Storage
+
+' Relasi Aktor Utama
+User -- UC_Profil
+User -- UC_Rekomendasi
+User -- UC_Transaksi
+User -- UC_Tabungan
+User -- UC_BeliAset
+User -- UC_JualAset
+User -- UC_Simulasi
+User -- UC_Dashboard
+User -- UC_SimpanMuat
+
+' Relasi <<include>> dan <<extend>>
+UC_Transaksi ..> UC_Validasi : <<include>>
+UC_Tabungan ..> UC_Validasi : <<include>>
+UC_BeliAset ..> UC_Validasi : <<include>>
+UC_Simulasi ..> UC_HitungProyeksi : <<include>>
+UC_Rekomendasi .left.> UC_Profil : <<extend>>
+
+' Relasi Aktor Sekunder
+UC_SimpanMuat -- Storage
+
+@enduml

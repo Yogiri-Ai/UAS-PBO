@@ -1,0 +1,29 @@
+{
+  "kelas": "G",
+  "kode_tema": "D16",
+  "nama_tema": "Personal Finance and Investment Simulator",
+  "nama_aplikasi": "FinSim",
+  "mata_kuliah": "Pemrograman Berorientasi Objek",
+  "dosen_pengampu": "Rohmat Gunawan, M.T.",
+  "institusi": "Program Studi Informatika, Fakultas Teknik, Universitas Siliwangi",
+  "tahun_ajaran": "Semester Ganjil 2026/2027",
+  "repo_url": "https://github.com/Yogiri-Ai/UAS-PBO",
+  "link_video": "https://youtu.be/<isi-link-video-youtube-atau-gdrive>",
+  "anggota": [
+    {
+      "nim": "257006111189",
+      "nama": "Fazwan Fauzul Ulum",
+      "peran": "Object-Oriented Analysis (OOA), Use Case & Conceptual Model, Penyusunan Laporan BAB I-II"
+    },
+    {
+      "nim": "257006111192",
+      "nama": "Ryan Abiella Azhari",
+      "peran": "Object-Oriented Design (OOD), Class/Sequence/Activity Diagram, Slide Presentasi & Video Demo"
+    },
+    {
+      "nim": "257006111205",
+      "nama": "Fakhri Dinal Maulana Putra",
+      "peran": "Implementasi OOP Java & Swing UI, Pengujian 12 Skenario, Penyusunan Laporan BAB IV-VI"
+    }
+  ]
+}
